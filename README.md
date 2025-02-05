@@ -1,0 +1,7 @@
+## MedStat AI
+
+-
+
+#### License
+
+mit
