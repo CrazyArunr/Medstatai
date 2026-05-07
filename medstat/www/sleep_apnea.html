@@ -1,0 +1,1470 @@
+{% extends "templates/web.html" %}
+{% block page_content %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sleep Apnea - Minimal Patient Information</title>
+<style>
+/* body > header,.navbar-main,.navbar,.navbar-top,.navbar-container,#navbar,.main-navbar,.web-header,.web-footer,.footer-main,footer,.site-header{display:none!important} */
+/* body > header,.navbar-main,.navbar,.navbar-top,.navbar-container,#navbar,.main-navbar,.web-header,.web-footer,.footer-main,footer,.site-header{display:none!important} */
+body > header,.navbar-main,.navbar,.navbar-top,.navbar-container,#navbar,.main-navbar,.web-header,.web-footer,.footer-main,footer,.site-header{display:none!important}
+
+nav.navbar{display:flex!important;visibility:visible!important;opacity:1!important}
+nav.navbar{padding-top:0!important;padding-bottom:0!important}
+.custom-footer,
+.custom-footer div,
+.custom-footer p,
+.custom-footer a,
+.custom-footer ul,
+.custom-footer li,
+.custom-footer h1,
+.custom-footer h2,
+.custom-footer h3,
+.custom-footer h4,
+.custom-footer span,
+.custom-footer button {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+    box-sizing: border-box !important;
+}
+
+.custom-footer button,
+.custom-footer a {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    width: auto !important;
+    height: auto !important;
+    min-width: unset !important;
+    max-width: unset !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    display: block !important;
+    cursor: pointer !important;
+}
+.custom-footer a {
+    color: white !important;
+    text-decoration: none !important;
+    margin-bottom: 0 !important;
+    padding-bottom: 0 !important;
+    line-height: 1.5 !important;
+    font-size: 14px !important;
+    font-weight: normal !important;
+    text-transform: none !important;
+    display: block !important;
+    width: auto !important;
+    height: auto !important;
+    min-width: unset !important;
+    max-width: unset !important;
+    box-shadow: none !important;
+    border: none !important;
+    background: transparent !important;
+    padding: 0 !important;
+}
+
+.custom-footer a:hover {
+    color: #e5e7eb !important;
+}
+
+.custom-footer .btn,
+.custom-footer li a,
+.custom-footer ul a,
+.custom-footer a.btn {
+    color: white !important;
+    text-decoration: none !important;
+    font-size: 14px !important;
+    font-weight: normal !important;
+    text-transform: none !important;
+    display: block !important;
+    width: auto !important;
+    height: auto !important;
+    min-width: unset !important;
+    max-width: unset !important;
+    box-shadow: none !important;
+    border: none !important;
+    background: transparent !important;
+    padding: 4px 0 !important;
+    margin: 0 !important;
+    line-height: 1.8 !important;
+    border-radius: 0 !important;
+    letter-spacing: normal !important;
+}
+.custom-footer p {
+    margin-bottom: 12px !important;
+}
+.custom-footer{display:block!important;visibility:visible!important;opacity:1!important;}
+.custom-footer .btn.btn-link {
+    font-size: 0.9rem !important;
+    color: white !important;
+    display: block !important;
+    padding: 0 !important;
+    margin-bottom: 5px !important;
+    text-align: left !important;
+    font-weight: normal !important;
+    text-transform: capitalize !important;
+    white-space: nowrap !important;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    min-width: unset !important;
+    max-width: unset !important;
+    width: auto !important;
+    height: auto !important;
+    border-radius: 0 !important;
+    letter-spacing: normal !important;
+}
+select{background:white!important}
+#bmi,input[readonly],input[readonly]:focus{background:white!important;color:#1f2937!important;font-weight:600!important;border:1.5px solid #d1d5db!important}
+*{margin:0;padding:0;box-sizing:border-box}
+/* body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:#fff!important;min-height:100vh;padding:40px 20px;color:#1f2937;padding-top:0!important;margin-top:0!important} */
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:#fff!important;min-height:100vh;padding:0!important;color:#1f2937;margin:0!important}
+.container{max-width:1400px;margin:0 auto}
+/* .container{max-width:1400px;margin:0 auto} */
+/* .header{text-align:center;margin-bottom:40px;color:white;position:relative} */
+.header{text-align:center;margin-bottom:40px;color:#1f2937;position:relative}
+.header h1{font-size:56px;font-weight:700;margin-bottom:10px;text-shadow:2px 2px 4px rgba(0,0,0,.2)}
+.header p{font-size:16px;opacity:.9}
+.grid-container{display:grid;gap:24px}
+.section{background:white;border-radius:8px;padding:28px;box-shadow:0 4px 20px rgba(0,0,0,.1)}
+.section h3{font-size:24px;font-weight:600;color:#1f2937;margin:0 0 16px 0;padding-bottom:10px;border-bottom:3px solid #667eea}
+label .reqd{color:#ef4444;font-weight:700}
+.form-group{margin-bottom:20px}
+.form-group label{display:block;font-weight:500;color:#374151;margin-bottom:8px;font-size:20px}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:12px;border:1.5px solid #d1d5db;border-radius:6px;font-size:20px;transition:all .2s}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{outline:none;border-color:#667eea;box-shadow:0 0 0 3px rgba(102,126,234,.1)}
+.form-group input.error,.form-group select.error,.form-group textarea.error{border-color:#ef4444!important;background:#fff5f5;box-shadow:0 0 0 3px rgba(239,68,68,.1)}
+.form-group input[readonly]{background:#f3f4f6;color:#1f2937;font-weight:600}
+
+.file-upload-container{
+    border:2px dashed #d1d5db;
+    border-radius:12px;
+    padding:60px 80px!important;
+    background:#fafafa;
+    text-align:center;
+    min-height:360px;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    transition:all .3s;
+    width:100%!important;
+    position:relative;
+}
+
+form{pointer-events:auto!important}
+input:invalid,select:invalid,textarea:invalid{box-shadow:none!important}
+input[required]:invalid,select[required]:invalid,textarea[required]:invalid{box-shadow:none!important}
+.file-upload-container.drag-over{border-color:#667eea;background:#f0f4ff;box-shadow:0 0 20px rgba(102,126,234,.2)}
+.file-upload-container.error{border-color:#ef4444;background:#fff5f5}
+
+.upload-icon{
+    width:90px;
+    height:90px;
+    margin-bottom:28px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+}
+.upload-icon svg{
+    width:90px;
+    height:90px;
+    fill:#9ca3af;
+    transition:fill .3s ease;
+}
+.file-upload-container:hover .upload-icon svg{
+    fill:#667eea;
+}
+
+.drag-drop-text{
+    font-size:24px;
+    font-weight:600;
+    color:#374151;
+    margin-bottom:18px;
+    letter-spacing:0.4px;
+}
+
+.upload-divider{
+    font-size:20px;
+    color:#9ca3af;
+    margin:28px 0;
+    font-weight:500;
+}
+
+.btn-browse{
+    padding:18px 48px!important;
+    font-size:18px!important;
+    font-weight:600;
+    background:transparent!important;
+    color:#3b82f6!important;
+    border:2.5px solid #3b82f6!important;
+    border-radius:8px!important;
+    cursor:pointer;
+    transition:all .3s ease;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-width:220px!important;
+    max-width:fit-content!important;
+    width:auto!important;
+    letter-spacing:0.6px;
+}
+.btn-browse:hover{
+    background:#3b82f6!important;
+    color:white!important;
+    transform:translateY(-2px);
+    box-shadow:0 8px 24px rgba(59,130,246,.35);
+}
+.btn-browse:active{
+    transform:translateY(0);
+}
+
+.upload-info{
+    margin-top:28px;
+    color:#6b7280;
+    font-size:17px;
+    line-height:1.9;
+}
+
+.files-list{margin-top:24px;width:100%!important;max-height:340px;overflow-y:auto;padding:0 10px}
+.file-item{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;background:white;border:1px solid #e5e7eb;border-radius:10px;margin-bottom:14px;gap:18px;width:100%;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.file-item-left{flex:1;min-width:0;text-align:left}
+.file-item-name{font-weight:500;font-size:15px;color:#1f2937;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.file-item-meta{font-size:13px;color:#6b7280;margin-top:4px}
+.file-item-right{display:flex;align-items:center;gap:12px;flex-shrink:0}
+/* .progress-container{width:580px!important;height:10px!important;background:#e5e7eb;border-radius:8px;overflow:hidden;position:relative;flex-shrink:0;box-shadow:inset 0 1px 3px rgba(0,0,0,.1)}
+.progress-bar{height:100%;width:0%;background:linear-gradient(90deg,#10b981,#34d399);border-radius:8px;transition:width .5s ease;position:relative}
+.progress-percentage{width:60px;text-align:right;font-size:14px;font-weight:600;color:#374151;padding-left:12px;flex-shrink:0} */
+/* NEW */
+/* .progress-container{width:580px!important;height:28px!important;background:#e5e7eb;border-radius:20px;overflow:hidden;position:relative;flex-shrink:0;box-shadow:inset 0 1px 3px rgba(0,0,0,.1)}
+.progress-bar{height:100%;width:0%;background:linear-gradient(90deg,#667eea,#764ba2);border-radius:20px;transition:width .5s ease;position:relative;display:flex;align-items:center;justify-content:flex-end;padding-right:10px}
+.progress-bar::after{content:attr(data-percent);font-size:13px;font-weight:700;color:white;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.2)}
+.progress-percentage{display:none} */
+/* NEW */
+/* NEW - replace all 5 progress rules */
+.progress-container{
+    width:580px!important;
+    height:28px!important;
+    background:#f3f4f6;
+    border-radius:20px;
+    overflow:hidden;
+    position:relative;
+    flex-shrink:0;
+    box-shadow:inset 0 1px 3px rgba(0,0,0,.08);
+    border:1.5px solid #e5e7eb;
+}
+.progress-bar{
+    height:100%;
+    width:0%;
+    background:linear-gradient(90deg,#10b981,#34d399);
+    border-radius:20px;
+    transition:width .3s ease;
+    position:absolute;
+    top:0;
+    left:0;
+    z-index:1;
+}
+.progress-label{
+    position:absolute;
+    top:0;left:0;right:0;bottom:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:13px;
+    font-weight:700;
+    color:#1f2937;
+    z-index:2;
+    pointer-events:none;
+}
+.progress-percentage{display:none}
+.btn-group{display:flex;justify-content:space-between;align-items:center;margin-top:20px;width:100%}
+.btn{padding:8px 32px!important;font-size:14px!important;font-weight:600;height:42px!important;min-width:130px!important;max-width:160px!important;background:#fff!important;color:#374151!important;border:2px solid #d1d5db!important;border-radius:8px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.08);transition:all .2s ease!important;display:flex;align-items:center;justify-content:center;white-space:nowrap;outline:none;position:relative}
+.btn:hover{border-color:#9ca3af!important;transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,0,0,.12)}
+.btn-remove{background:#fee2e2!important;color:#ef4444!important;border:none!important;width:40px!important;height:40px!important;border-radius:50%!important;font-size:24px!important;font-weight:700!important;cursor:pointer;display:flex!important;align-items:center;justify-content:center;transition:all .25s ease;box-shadow:0 2px 8px rgba(239,68,68,.2)}
+.btn-remove:hover{background:#ef4444!important;color:white!important;transform:scale(1.1)}
+.btn-remove:active{transform:scale(.95)}
+
+.loading-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.6);
+    z-index: 9999;
+    justify-content: center;
+    align-items: center;
+}
+
+.loading-overlay.show {
+    display: flex !important;
+}
+
+.loading-card {
+    background: white;
+    border-radius: 16px;
+    padding: 40px 50px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 300px;
+    max-width: 400px;
+}
+
+.loading-spinner {
+    width: 60px;
+    height: 60px;
+    border: 6px solid #e5e7eb;
+    border-top: 6px solid #667eea;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin-bottom: 24px;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+.loading-text {
+    font-size: 16px;
+    font-weight: 600;
+    color: #1f2937;
+    text-align: center;
+    line-height: 1.5;
+}
+
+@media(max-width: 768px) {
+    .loading-card {
+        padding: 32px 40px;
+        min-width: 260px;
+    }
+    .loading-spinner {
+        width: 50px;
+        height: 50px;
+        border-width: 5px;
+    }
+    .loading-text {
+        font-size: 14px;
+    }
+}
+
+.alert{padding:16px;border-radius:8px;margin-bottom:20px;font-weight:500;display:none}
+.alert.show{display:block;animation:fadeIn .4s}
+.alert-success{background:#d1fae5;color:#065f46;border:1px solid #10b981}
+.alert-error{background:#fee2e2;color:#991b1b;border:1px solid #ef4444}
+.alert-info{background:#dbeafe;color:#1e40af;border:1px solid #3b82f6}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+input[type=file]{display:none}
+
+/* ===== PROCESSING NOTIFICATION OVERLAY (centered card) ===== */
+.processing-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0, 0, 0, 0.6);
+    z-index: 10000;
+    justify-content: center;
+    align-items: center;
+}
+.processing-overlay.show {
+    display: flex !important;
+}
+.processing-card {
+    background: white;
+    border-radius: 16px;
+    padding: 40px 50px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 340px;
+    max-width: 460px;
+    width: 90%;
+    animation: popIn 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes popIn {
+    from { opacity: 0; transform: scale(0.92); }
+    to   { opacity: 1; transform: scale(1); }
+}
+/* NEW */
+.processing-card-icon {
+    width: 60px;
+    height: 60px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20px;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.processing-card-icon:hover {
+    transform: scale(1.12);
+    box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+}
+.processing-card-icon svg {
+    width: 30px;
+    height: 30px;
+    fill: white;
+}
+.processing-card-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #1f2937;
+    margin-bottom: 8px;
+    text-align: center;
+}
+.processing-card-msg {
+    font-size: 14px;
+    color: #4b5563;
+    line-height: 1.6;
+    text-align: center;
+    margin-bottom: 24px;
+}
+/* Progress bar styled exactly like the upload green bar */
+.processing-card-progress-wrap {
+    width: 100%;
+    height: 10px;
+    background: #e5e7eb;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,.1);
+}
+.processing-card-progress-bar {
+    height: 100%;
+    border-radius: 8px;
+    background: linear-gradient(90deg, #10b981, #34d399, #10b981);
+    background-size: 200% 100%;
+    animation: shimmer 1.6s linear infinite;
+    width: 100%;
+}
+@keyframes shimmer {
+    0%   { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+.processing-card-refresh {
+    margin-top: 16px;
+    font-size: 13px;
+    color: #9ca3af;
+    text-align: center;
+}
+
+@media(max-width: 768px) {
+    .header h1{font-size:28px}
+    body{padding:20px 10px}
+    .btn-group{grid-template-columns:1fr}
+    .file-upload-container{padding:40px 24px!important}
+    .drag-drop-text{font-size:20px}
+    .upload-divider{font-size:17px}
+    .upload-info{font-size:15px}
+    .btn-browse{padding:16px 36px!important;font-size:16px!important}
+    .processing-card { padding: 32px 28px; min-width: unset; }
+}
+
+
+</style>
+</head>
+<body>
+<div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-card">
+        <div class="loading-spinner"></div>
+        <div class="loading-text" id="loadingText">Loading...</div>
+    </div>
+</div>
+
+<!-- PROCESSING NOTIFICATION OVERLAY (centered card) -->
+<div class="processing-overlay" id="processingOverlay">
+    <div class="processing-card">
+        <div class="processing-card-icon">
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/>
+            </svg>
+        </div>
+        <div class="processing-card-title">Files Uploaded Successfully</div>
+        <div class="processing-card-msg" id="processingCardMsg">Your files are being processed. This may take a few minutes. Results will be available shortly.</div>
+        <!-- <div class="processing-card-progress-wrap">
+            <div class="processing-card-progress-bar"></div>
+        </div> -->
+        <!-- <div class="processing-card-refresh" id="processingRefreshText">Page will refresh automatically...</div> -->
+    </div>
+</div>
+
+<div class="container">
+    <div class="header">
+        <h1>Patient Details</h1>
+    </div>
+    <div id="alertContainer"></div>
+    <form id="sleepApneaForm" novalidate>
+        <div class="grid-container" id="formFieldsContainer"></div>
+        <div class="btn-group">
+            <button type="submit" class="btn btn-success" id="submitBtn">Submit</button>
+            <button type="button" class="btn btn-cancel" id="cancelBtn">Cancel</button>
+        </div>
+    </form>
+</div>
+<script>
+const DOCTYPE = "Sleep Apnea";
+let selectedFiles = {}, recordName = null, doctypeMeta = null, attachFields = [];
+
+document.addEventListener('DOMContentLoaded', initializeForm);
+
+async function initializeForm() {
+    document.getElementById('loadingOverlay').classList.add('show');
+    document.getElementById('loadingText').textContent = 'Loading form...';
+    try {
+        await loadDoctypeMeta();
+        generateFormFieldsWithSections();
+        generateFileUploadSections();
+        const name = new URLSearchParams(window.location.search).get('name');
+        if (name) { recordName = name; await loadRecordData(name); }
+        document.getElementById('loadingOverlay').classList.remove('show');
+    } catch (err) {
+        console.error(err);
+        showAlert("Error loading form: " + err.message, "error");
+        document.getElementById('loadingOverlay').classList.remove('show');
+    }
+}
+
+async function loadDoctypeMeta() {
+    const res = await frappe.call({ method: "frappe.client.get", args: { doctype: "DocType", name: DOCTYPE } });
+    if (!res.message) throw new Error(`DocType "${DOCTYPE}" not found`);
+    doctypeMeta = res.message;
+}
+
+function generateFormFieldsWithSections() {
+    if (!doctypeMeta?.fields) return;
+    const container = document.getElementById('formFieldsContainer');
+    container.innerHTML = '';
+    const sections = [];
+    let currentSection = null, currentColumn = null;
+    doctypeMeta.fields.forEach(field => {
+        if (!field.fieldname || field.hidden || field.fieldname.startsWith('__') || ['owner','creation','modified','modified_by','docstatus','idx','amended_from','name'].includes(field.fieldname)) return;
+        if (field.fieldtype === 'Section Break') {
+            if (currentSection && currentSection.columns?.length > 0 && currentSection.label && currentSection.label !== 'Section') sections.push(currentSection);
+            if (!field.label || field.label.trim() === '' || field.label === 'Section') { currentSection = null; currentColumn = null; return; }
+            currentSection = { label: field.label, columns: [] }; currentColumn = null; return;
+        }
+        if (field.fieldtype === 'Column Break') {
+            if (!currentSection) currentSection = { label: 'Details', columns: [] };
+            currentColumn = { label: field.label, fields: [] }; currentSection.columns.push(currentColumn); return;
+        }
+        if (['HTML','Attach','Button'].includes(field.fieldtype)) {
+            if (field.fieldtype === 'Attach') attachFields.push(field);
+            return;
+        }
+        if (!currentSection) currentSection = { label: 'Basic Information', columns: [], skip: true };
+        if (!currentColumn) { currentColumn = { label: null, fields: [] }; currentSection.columns.push(currentColumn); }
+        currentColumn.fields.push(field);
+    });
+    if (currentSection && currentSection.columns?.length > 0 && !currentSection.skip) sections.push(currentSection);
+    sections.forEach(sec => {
+        if (sec.label === 'Basic Information') return;
+        const secDiv = document.createElement('div');
+        secDiv.className = 'section';
+        const content = document.createElement('div');
+        content.style.display = 'grid';
+        content.style.gridTemplateColumns = `repeat(${sec.columns.length}, 1fr)`;
+        content.style.gap = '24px';
+        sec.columns.forEach(col => {
+            const colDiv = document.createElement('div');
+            if (col.label) { const h3 = document.createElement('h3'); h3.textContent = col.label; colDiv.appendChild(h3); }
+            col.fields.forEach(f => { const group = document.createElement('div'); group.className = 'form-group'; group.innerHTML = generateFieldHtml(f); colDiv.appendChild(group); });
+            content.appendChild(colDiv);
+        });
+        secDiv.appendChild(content);
+        container.appendChild(secDiv);
+    });
+    addCalculatedFieldListeners();
+}
+
+function generateFieldHtml(field) {
+    const label = field.label || field.fieldname.replace(/_/g, ' ');
+    const readonly = field.read_only || field.fieldname === 'bmi' ? 'readonly' : '';
+    const isForcedRequired = ['patient_id', 'patient_name'].includes(field.fieldname);
+    const required = (field.reqd || isForcedRequired) ? 'required' : '';
+    const reqMark = (field.reqd || isForcedRequired) ? ' <span class="reqd">*</span>' : '';
+    if (field.fieldname === 'bmi') return `<label for="bmi">${label}${reqMark}</label><input type="number" step="0.01" id="bmi" name="bmi" readonly style="background:#f3f4f6;color:#1f2937;font-weight:600;"><small style="color:#6b7280;font-size:12px;display:block;margin-top:4px;">BMI auto-calculated</small>`;
+    let input = '';
+    switch (field.fieldtype) {
+        case 'Data': case 'Link': input = `<input type="text" id="${field.fieldname}" name="${field.fieldname}" ${required} ${readonly}>`; break;
+        case 'Int': input = `<input type="number" id="${field.fieldname}" name="${field.fieldname}" ${required} ${readonly}>`; break;
+        case 'Float': case 'Currency': input = `<input type="number" step="0.01" id="${field.fieldname}" name="${field.fieldname}" ${required} ${readonly}>`; break;
+        case 'Date': input = `<input type="date" id="${field.fieldname}" name="${field.fieldname}" ${required}>`; break;
+        case 'Select': const opts = (field.options || '').split('\n').filter(o => o.trim()); input = `<select id="${field.fieldname}" name="${field.fieldname}" ${required}><option value="">Select...</option>${opts.map(o => `<option value="${o.trim()}">${o.trim()}</option>`).join('')}</select>`; break;
+        case 'Check': return `<label style="display:flex;align-items:center;cursor:pointer;"><input type="checkbox" id="${field.fieldname}" name="${field.fieldname}" style="margin-right:8px;"><span>${label}${reqMark}</span></label>`;
+        case 'Text': case 'Small Text': input = `<textarea id="${field.fieldname}" name="${field.fieldname}" rows="4" ${required}></textarea>`; break;
+        default: input = `<input type="text" id="${field.fieldname}" name="${field.fieldname}" ${required} ${readonly}>`;
+    }
+    return field.fieldtype === 'Check' ? input : `<label for="${field.fieldname}">${label}${reqMark}</label>${input}`;
+}
+
+// function generateFileUploadSections() {
+//     const container = document.getElementById('formFieldsContainer');
+//     attachFields.forEach(field => {
+//         const fieldname = field.fieldname;
+//         const label = field.label || field.fieldname.replace(/_/g, ' ').toUpperCase();
+//         const sec = document.createElement('div');
+//         sec.className = 'section';
+//         sec.innerHTML = `
+//             <h3>${label} ${field.reqd ? '<span class="reqd">*</span>' : ''}</h3>
+//             <div class="file-upload-container" id="uploadContainer_${fieldname}">
+//                 <div class="upload-icon">
+//                     <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+//                         <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/>
+//                     </svg>
+//                 </div>
+//                 <div class="drag-drop-text">Drag & Drop files here</div>
+//                 <div class="upload-divider">or</div>
+//                 <button type="button" class="btn-browse" onclick="document.getElementById('fileInput_${fieldname}').click()">Browse Files</button>
+//                 <input type="file" id="fileInput_${fieldname}" multiple>
+//                 <div class="upload-info">All file formats supported</div>
+//                 <div class="files-list" id="filesList_${fieldname}"></div>
+//             </div>
+//         `;
+//         container.appendChild(sec);
+//         setupFileUpload(fieldname);
+//     });
+// }
+
+function generateFileUploadSections() {
+    const container = document.getElementById('formFieldsContainer');
+    attachFields.forEach(field => {
+        const fieldname = field.fieldname;
+        const label = field.label || field.fieldname.replace(/_/g, ' ').toUpperCase();
+        const sec = document.createElement('div');
+        sec.className = 'section';
+        sec.innerHTML = `
+            <h3>${label} ${field.reqd ? '<span class="reqd">*</span>' : ''}</h3>
+            <div class="file-upload-container" id="uploadContainer_${fieldname}">
+                <div class="upload-icon">
+                    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/>
+                    </svg>
+                </div>
+                <div class="drag-drop-text">Drag & Drop ZIP files here</div>
+                <div class="upload-divider">or</div>
+                <button type="button" class="btn-browse" onclick="document.getElementById('fileInput_${fieldname}').click()">Browse Files</button>
+                <input type="file" id="fileInput_${fieldname}" multiple accept=".zip,application/zip,application/x-zip-compressed">
+                <div class="upload-info">Only ZIP files are supported</div>
+                <div class="files-list" id="filesList_${fieldname}"></div>
+            </div>
+        `;
+        container.appendChild(sec);
+        setupFileUpload(fieldname);
+    });
+}
+
+function setupFileUpload(fieldname) {
+    const input = document.getElementById(`fileInput_${fieldname}`);
+    const container = document.getElementById(`uploadContainer_${fieldname}`);
+    input.addEventListener('change', e => handleFiles(fieldname, e.target.files));
+    container.addEventListener('dragover', e => { e.preventDefault(); container.classList.add('drag-over'); });
+    container.addEventListener('dragleave', () => container.classList.remove('drag-over'));
+    container.addEventListener('drop', e => { e.preventDefault(); container.classList.remove('drag-over'); handleFiles(fieldname, e.dataTransfer.files); });
+}
+
+// function handleFiles(fieldname, files) {
+//     if (!selectedFiles[fieldname]) selectedFiles[fieldname] = [];
+//     Array.from(files).forEach(file => { const id = Date.now() + Math.random(); selectedFiles[fieldname].push({ id, file }); addFileToList(fieldname, id, file); });
+// }
+
+function handleFiles(fieldname, files) {
+    if (!selectedFiles[fieldname]) selectedFiles[fieldname] = [];
+    const rejected = [];
+    Array.from(files).forEach(file => {
+        const isZip = file.name.toLowerCase().endsWith('.zip') ||
+                      file.type === 'application/zip' ||
+                      file.type === 'application/x-zip-compressed';
+        if (!isZip) {
+            rejected.push(file.name);
+            return;
+        }
+        const id = Date.now() + Math.random();
+        selectedFiles[fieldname].push({ id, file });
+        addFileToList(fieldname, id, file);
+    });
+    if (rejected.length > 0) {
+        showAlert(`Only ZIP files are allowed. Rejected: ${rejected.join(', ')}`, 'error');
+    }
+}
+
+function addFileToList(fieldname, id, file) {
+    const list = document.getElementById(`filesList_${fieldname}`);
+    const item = document.createElement('div');
+    item.className = 'file-item';
+    item.dataset.id = id;
+    item.innerHTML = `
+        <div class="file-item-left">
+            <div class="file-item-name" title="${file.name}">${file.name}</div>
+            <div class="file-item-meta">${(file.size / 1024 / 1024).toFixed(2)} MB</div>
+        </div>
+        <div class="file-item-right">
+            <div class="progress-container">
+                <div class="progress-bar" id="progress_${id}"></div>
+                <span class="progress-label" id="percent_${id}">0%</span>
+            </div>
+            <button type="button" class="btn-remove" onclick="removeFile('${fieldname}', '${id}')">×</button>
+        </div>`;
+    list.appendChild(item);
+}
+
+window.removeFile = (fieldname, id) => { selectedFiles[fieldname] = selectedFiles[fieldname].filter(f => f.id != id); document.querySelector(`[data-id="${id}"]`)?.remove(); };
+
+function calculateBMI() {
+    const h = parseFloat(document.getElementById('height_cm')?.value || 0);
+    const w = parseFloat(document.getElementById('weight_kg')?.value || 0);
+    const bmiField = document.getElementById('bmi');
+    if (h > 0 && w > 0) bmiField.value = (w / ((h/100)**2)).toFixed(2);
+    else bmiField.value = '';
+}
+
+function addCalculatedFieldListeners() {
+    ['height_cm', 'weight_kg'].forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('input', calculateBMI); });
+    setTimeout(calculateBMI, 500);
+    attachMobileLookup(); // ← ADD THIS LINE
+}
+
+async function loadRecordData(name) {
+    const res = await frappe.call({ method: "frappe.client.get", args: { doctype: DOCTYPE, name } });
+    const doc = res.message;
+    Object.keys(doc).forEach(key => { const el = document.querySelector(`[name="${key}"]`); if (el) el.type === 'checkbox' ? el.checked = !!doc[key] : el.value = doc[key] || ''; });
+    calculateBMI();
+}
+
+function showAlert(msg, type = "success") {
+    const div = document.createElement('div');
+    div.className = `alert alert-${type} show`;
+    div.textContent = msg;
+    document.getElementById('alertContainer').appendChild(div);
+    setTimeout(() => div.remove(), 5000);
+}
+
+// Show the centered processing notification card with auto-refresh
+// function showProcessingCard(patientId) {
+//     const overlay = document.getElementById('processingOverlay');
+//     const msg = document.getElementById('processingCardMsg');
+//     const refreshText = document.getElementById('processingRefreshText');
+//     msg.textContent = `Patient ID: ${patientId} — Files uploaded. Analysis is in progress. Results will be available shortly in Patient Records Page.`;
+//     overlay.classList.add('show');
+//     let countdown = 80;
+//     refreshText.textContent = `Page will refresh in ${countdown}s...`;
+//     const timer = setInterval(() => {
+//         countdown--;
+//         if (countdown > 0) {
+//             refreshText.textContent = `Page will refresh in ${countdown}s...`;
+//         } else {
+//             clearInterval(timer);
+//             refreshText.textContent = 'Refreshing...';
+//             location.reload();
+//         }
+//     }, 1000);
+// }
+
+function showProcessingCard(patientId) {
+    const overlay = document.getElementById('processingOverlay');
+    const msg = document.getElementById('processingCardMsg');
+
+    msg.textContent = `Patient ID: ${patientId} — Files uploaded. Analysis is in progress. Results will be available shortly in Patient Records Page.`;
+    overlay.classList.add('show');
+
+    // Make the icon clickable → go to Patient Records
+    const icon = overlay.querySelector('.processing-card-icon');
+    if (icon) {
+        icon.title = "Go to Patient Records";
+        icon.addEventListener('click', () => {
+            window.location.href = `/sleep_apnea_records`;
+        });
+    }
+
+    let countdown = 80;
+    const refreshText = document.getElementById('processingRefreshText');
+    if (refreshText) {
+        refreshText.textContent = `Page will refresh in ${countdown}s...`;
+        const timer = setInterval(() => {
+            countdown--;
+            if (countdown > 0) {
+                refreshText.textContent = `Page will refresh in ${countdown}s...`;
+            } else {
+                clearInterval(timer);
+                refreshText.textContent = 'Refreshing...';
+                location.reload();
+            }
+        }, 1000);
+    }
+}
+
+// Helper function to check for previous patient data in SharePoint
+async function checkPreviousPatientData(patientId, token, baseUrl) {
+    try {
+        const basePath = `ERP-001/${patientId}`;
+        console.log("Checking path:", basePath);
+        const patientFolderRes = await fetch(
+            `${baseUrl}/root:/${encodeURIComponent(basePath)}:`,
+            { headers: { Authorization: `Bearer ${token}` } }
+        );
+        if (!patientFolderRes.ok) {
+            console.log("No previous patient folder found - this is a new patient");
+            return { hasData: false };
+        }
+        const patientFolder = await patientFolderRes.json();
+        console.log("Patient folder found:", patientFolder.name);
+        const dateFoldersRes = await fetch(
+            `${baseUrl}/items/${patientFolder.id}/children`,
+            { headers: { Authorization: `Bearer ${token}` } }
+        );
+        if (!dateFoldersRes.ok) { console.log("Cannot read date folders"); return { hasData: false }; }
+        const dateFolders = await dateFoldersRes.json();
+        const dateFoldersList = dateFolders.value.filter(f => f.folder);
+        console.log("Date folders found:", dateFoldersList.length);
+        if (dateFoldersList.length === 0) { console.log("No date folders found"); return { hasData: false }; }
+        const allMatches = [];
+        for (const dateFolder of dateFoldersList) {
+            console.log("Checking date folder:", dateFolder.name);
+            const timeFoldersRes = await fetch(
+                `${baseUrl}/items/${dateFolder.id}/children`,
+                { headers: { Authorization: `Bearer ${token}` } }
+            );
+            if (!timeFoldersRes.ok) { console.log("Cannot read time folders for", dateFolder.name); continue; }
+            const timeFolders = await timeFoldersRes.json();
+            const timeFoldersList = timeFolders.value.filter(f => f.folder);
+            console.log("Time folders in", dateFolder.name, ":", timeFoldersList.length);
+            if (timeFoldersList.length === 0) continue;
+            for (const timeFolder of timeFoldersList) {
+                console.log("Checking time folder:", timeFolder.name);
+                const filesRes = await fetch(
+                    `${baseUrl}/items/${timeFolder.id}/children`,
+                    { headers: { Authorization: `Bearer ${token}` } }
+                );
+                if (!filesRes.ok) { console.log("Cannot read files in", timeFolder.name); continue; }
+                const files = await filesRes.json();
+                const fileList = files.value || [];
+                console.log("Items in", timeFolder.name, ":", fileList.map(f => f.name));
+                const outputFolder = fileList.find(f => f.folder && f.name.toLowerCase() === 'output');
+                if (!outputFolder) { console.log("No 'output' subfolder found in", timeFolder.name, "- skipping"); continue; }
+                console.log("Found 'output' subfolder, checking inside...");
+                const outputFilesRes = await fetch(
+                    `${baseUrl}/items/${outputFolder.id}/children`,
+                    { headers: { Authorization: `Bearer ${token}` } }
+                );
+                if (!outputFilesRes.ok) { console.log("Cannot read files in output folder"); continue; }
+                const outputFiles = await outputFilesRes.json();
+                const outputFileList = outputFiles.value || [];
+                const outputActualFiles = outputFileList.filter(f => !f.folder);
+                console.log("Files in output folder:", outputActualFiles.map(f => f.name));
+                const jsonFiles = outputActualFiles.filter(f => f.name.toLowerCase().endsWith('.json'));
+                const zipFiles = outputActualFiles.filter(f => f.name.toLowerCase().endsWith('.zip'));
+                const totalFiles = outputActualFiles.length;
+                const hasRequiredFiles = jsonFiles.length >= 1 && zipFiles.length >= 1;
+                if (hasRequiredFiles) {
+                    const dateStr = dateFolder.name;
+                    const timeStr = timeFolder.name.replace(/-/g, ':');
+                    const combinedDateTimeStr = `${dateStr}T${timeStr}`;
+                    const combinedDateTime = new Date(combinedDateTimeStr);
+                    if (isNaN(combinedDateTime.getTime())) { console.warn("Invalid date/time format:", { date: dateStr, time: timeStr }); continue; }
+                    allMatches.push({
+                        date: dateFolder.name,
+                        time: timeFolder.name,
+                        fileCount: totalFiles,
+                        jsonFileCount: jsonFiles.length,
+                        zipFileCount: zipFiles.length,
+                        dateTime: combinedDateTime,
+                        timestamp: combinedDateTime.getTime()
+                    });
+                }
+            }
+        }
+        if (allMatches.length === 0) { console.log("No complete output files found"); return { hasData: false }; }
+        allMatches.sort((a, b) => b.timestamp - a.timestamp);
+        const mostRecent = allMatches[0];
+        console.log("✓ MOST RECENT output data:", mostRecent);
+        return {
+            hasData: true,
+            latestDate: mostRecent.date,
+            latestTime: mostRecent.time,
+            fileCount: mostRecent.fileCount,
+            jsonFileCount: mostRecent.jsonFileCount,
+            zipFileCount: mostRecent.zipFileCount
+        };
+    } catch (err) {
+        console.error("Error checking previous patient data:", err);
+        return { hasData: false };
+    }
+}
+
+// Helper function to check for output files in a specific folder (current upload)
+async function checkForOutputFilesInSpecificFolder(patientId, dateFolder, timeFolder, token, baseUrl) {
+    try {
+        const folderPath = `ERP-001/${patientId}/${dateFolder}/${timeFolder}`;
+        console.log("Checking specific folder for output files (JSON + ZIP):", folderPath);
+        const timeFolderRes = await fetch(
+            `${baseUrl}/root:/${encodeURIComponent(folderPath)}:`,
+            { headers: { Authorization: `Bearer ${token}` } }
+        );
+        if (!timeFolderRes.ok) { console.log("Time folder not accessible"); return { hasOutputs: false, totalFiles: 0, jsonFileCount: 0, zipFileCount: 0 }; }
+        const folder = await timeFolderRes.json();
+        const itemsRes = await fetch(
+            `${baseUrl}/items/${folder.id}/children`,
+            { headers: { Authorization: `Bearer ${token}` } }
+        );
+        if (!itemsRes.ok) { console.log("Cannot read items in folder"); return { hasOutputs: false, totalFiles: 0, jsonFileCount: 0, zipFileCount: 0 }; }
+        const items = await itemsRes.json();
+        const itemList = items.value || [];
+        console.log(`Items in current folder (${itemList.length}):`, itemList.map(f => f.name));
+        const outputFolder = itemList.find(f => f.folder && f.name.toLowerCase() === 'output');
+        if (!outputFolder) { console.log("No 'output' subfolder found yet"); return { hasOutputs: false, totalFiles: 0, jsonFileCount: 0, zipFileCount: 0 }; }
+        console.log("Found 'output' subfolder, checking inside...");
+        const outputFilesRes = await fetch(
+            `${baseUrl}/items/${outputFolder.id}/children`,
+            { headers: { Authorization: `Bearer ${token}` } }
+        );
+        if (!outputFilesRes.ok) { console.log("Cannot read files in output folder"); return { hasOutputs: false, totalFiles: 0, jsonFileCount: 0, zipFileCount: 0 }; }
+        const outputFiles = await outputFilesRes.json();
+        const outputFileList = outputFiles.value || [];
+        const jsonFiles = outputFileList.filter(f => !f.folder && f.name.toLowerCase().endsWith('.json'));
+        const zipFiles = outputFileList.filter(f => !f.folder && f.name.toLowerCase().endsWith('.zip'));
+        const jsonFileCount = jsonFiles.length;
+        const zipFileCount = zipFiles.length;
+        const hasRequiredOutputs = jsonFileCount >= 1 && zipFileCount >= 1;
+        return {
+            hasOutputs: hasRequiredOutputs,
+            totalFiles: outputFileList.length,
+            jsonFileCount,
+            zipFileCount,
+            files: outputFileList.map(f => f.name),
+            jsonFiles: jsonFiles.map(f => f.name),
+            zipFiles: zipFiles.map(f => f.name)
+        };
+    } catch (err) {
+        console.error("Error checking specific folder for output files:", err);
+        return { hasOutputs: false, totalFiles: 0, jsonFileCount: 0, zipFileCount: 0 };
+    }
+}
+
+// ─── AUTO PATIENT ID LOOKUP / GENERATION ───────────────────────────────────
+function generatePatientId() {
+    // Both parts are random: XXXXXXXX-XXXXXX
+    const part1 = Math.floor(10000000 + Math.random() * 90000000).toString(); // 8 digits
+    const part2 = Math.floor(100000 + Math.random() * 900000).toString();     // 6 digits
+    return `${part1}-${part2}`;
+}
+
+async function handleMobileNumberLookup() {
+    const mobileEl = document.getElementById('mobile_number');
+    const patientIdEl = document.getElementById('patient_id');
+    if (!mobileEl || !patientIdEl) return;
+
+    const mobile = mobileEl.value.trim();
+    if (!mobile) return;
+
+    // 10-digit validation
+    if (!/^\d{10}$/.test(mobile)) {
+        mobileEl.classList.add('error');
+        showAlert("Mobile number must be exactly 10 digits.", "error");
+        patientIdEl.value = '';
+        return;
+    }
+    mobileEl.classList.remove('error');
+
+    try {
+        const res = await frappe.call({
+            method: "medstat.api.api.get_patient_by_mobile",
+            args: { mobile_number: mobile }
+        });
+
+        console.log("Patient lookup result:", res.message);
+
+        if (res.message && res.message.patient_id && res.message.patient_id.trim() !== '') {
+            // ── Fill all fields with existing patient data ──
+            const data = res.message;
+
+            const fillField = (fieldname, value) => {
+                const el = document.getElementById(fieldname) || document.querySelector(`[name="${fieldname}"]`);
+                if (!el) return;
+                if (el.type === 'checkbox') {
+                    el.checked = !!value;
+                } else {
+                    el.value = value || '';
+                }
+            };
+
+            fillField('patient_id',         data.patient_id);
+            fillField('patient_name',        data.patient_name);
+            fillField('age',                 data.age);
+            fillField('gender',              data.gender);
+            fillField('weight_kg',           data.weight_kg);
+            fillField('height_cm',           data.height_cm);
+            fillField('bmi',                 data.bmi);
+            fillField('sleep_indicators',    data.sleep_indicators);
+            fillField('witnessed_apnea',     data.witnessed_apnea);
+            fillField('daytime_sleepiness',  data.daytime_sleepiness);
+
+            showAlert(`Existing patient loaded: ${data.patient_id}`, "info");
+
+        } else {
+            // New patient — generate ID, clear all fields
+            const newId = generatePatientId();
+            patientIdEl.value = newId;
+
+            ['patient_name','age','gender','weight_kg','height_cm',
+             'bmi','sleep_indicators','witnessed_apnea','daytime_sleepiness'
+            ].forEach(f => {
+                const el = document.getElementById(f) || document.querySelector(`[name="${f}"]`);
+                if (el) el.value = '';
+            });
+
+            showAlert(`New Patient ID generated: ${newId}`, "info");
+        }
+    } catch (err) {
+        console.error("Mobile lookup error:", err);
+        const newId = generatePatientId();
+        patientIdEl.value = newId;
+    }
+}
+
+function attachMobileLookup() {
+    const mobileEl = document.getElementById('mobile_number');
+    if (mobileEl) {
+        mobileEl.setAttribute('type', 'tel');
+        mobileEl.setAttribute('maxlength', '10');
+        mobileEl.setAttribute('inputmode', 'numeric');
+
+        // Block non-numeric keypress
+        mobileEl.addEventListener('keypress', (e) => {
+            if (!/\d/.test(e.key)) e.preventDefault();
+        });
+
+        // Strip non-numeric and enforce max 10 digits on paste
+        mobileEl.addEventListener('input', () => {
+            mobileEl.value = mobileEl.value.replace(/\D/g, '').slice(0, 10);
+        });
+
+        mobileEl.addEventListener('blur', handleMobileNumberLookup);
+    } else {
+        setTimeout(attachMobileLookup, 500);
+    }
+}
+// ───────────────────────────────────────────────────────────────────────────
+// Helper function to show previous data dialog
+function showPreviousDataDialog(patientId, previousData) {
+    return new Promise((resolve) => {
+        console.log("=== SHOWING DIALOG ===");
+        const existing = document.getElementById('previousDataOverlay');
+        if (existing) existing.remove();
+        const formatDate = previousData.latestDate || 'Unknown';
+        const formatTime = previousData.latestTime ? previousData.latestTime.replace(/-/g, ':') : 'Unknown';
+        const fileCount = previousData.fileCount || 0;
+        const dialogHTML = `
+            <div id="previousDataOverlay" style="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);display:flex;justify-content:center;align-items:center;z-index:10000;">
+                <div style="background:white;border-radius:16px;padding:32px;max-width:500px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,0.3);">
+                    <div style="text-align:center;margin-bottom:24px;">
+                        <div style="width:64px;height:64px;background:#fef3c7;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
+                            <svg style="width:32px;height:32px;fill:#f59e0b;" viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
+                        </div>
+                        <h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:0 0 8px 0;">Previous Record Found</h2>
+                        <p style="font-size:16px;color:#6b7280;margin:0;">Patient ID: <strong>${patientId}</strong></p>
+                    </div>
+                    <div style="background:#f9fafb;border-radius:12px;padding:20px;margin-bottom:24px;">
+                        <div style="display:flex;justify-content:space-between;margin-bottom:12px;"><span style="color:#6b7280;font-size:14px;">Last Processed:</span><span style="color:#1f2937;font-weight:600;font-size:14px;">${formatDate}</span></div>
+                        <div style="display:flex;justify-content:space-between;margin-bottom:12px;"><span style="color:#6b7280;font-size:14px;">Time:</span><span style="color:#1f2937;font-weight:600;font-size:14px;">${formatTime}</span></div>
+                        <div style="display:flex;justify-content:space-between;"><span style="color:#6b7280;font-size:14px;">Files:</span><span style="color:#1f2937;font-weight:600;font-size:14px;">${fileCount} files</span></div>
+                    </div>
+                    <p style="font-size:15px;color:#374151;text-align:center;margin-bottom:24px;line-height:1.6;">This patient already has processed records. Would you like to view the previous results or continue with new processing?</p>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                        <button type="button" data-action="view" style="padding:14px 24px;background:#667eea;color:white;border:none;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer;">View Previous</button>
+                        <button type="button" data-action="continue" style="padding:14px 24px;background:#10b981;color:white;border:none;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer;">Continue New</button>
+                    </div>
+                    <button type="button" data-action="cancel" style="width:100%;margin-top:12px;padding:12px;background:transparent;color:#6b7280;border:2px solid #e5e7eb;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;">Cancel</button>
+                </div>
+            </div>
+        `;
+        document.body.insertAdjacentHTML('beforeend', dialogHTML);
+        const overlay = document.getElementById('previousDataOverlay');
+        overlay.addEventListener('click', (e) => {
+            const button = e.target.closest('button[data-action]');
+            if (button) {
+                e.preventDefault();
+                e.stopPropagation();
+                const action = button.getAttribute('data-action');
+                console.log(`Button clicked: ${action}`);
+                overlay.remove();
+                resolve({ action, date: formatDate, time: previousData.latestTime });
+            } else if (e.target === overlay) {
+                overlay.remove();
+                resolve({ action: 'cancel' });
+            }
+        });
+    });
+}
+
+document.getElementById('sleepApneaForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    document.querySelectorAll('.error, .file-upload-container.error').forEach(el => el.classList.remove('error'));
+
+    let valid = true;
+    let firstError = null;
+
+    document.querySelectorAll('#sleepApneaForm [required]').forEach(el => {
+        const empty = el.type === 'checkbox' ? !el.checked : !el.value.trim();
+        if (empty) {
+            el.classList.add('error');
+            valid = false;
+            if (!firstError) firstError = el;
+        }
+    });
+
+    attachFields.forEach(field => {
+        if (field.reqd && (!selectedFiles[field.fieldname] || selectedFiles[field.fieldname].length === 0)) {
+            const container = document.getElementById(`uploadContainer_${field.fieldname}`);
+            container.classList.add('error');
+            valid = false;
+            if (!firstError) firstError = container;
+        }
+    });
+
+    if (!valid) {
+        firstError?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+    }
+
+    const submitBtn = document.getElementById('submitBtn');
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    const loadingText = document.getElementById('loadingText');
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Processing...";
+    submitBtn.style.opacity = "0.7";
+    submitBtn.style.cursor = "not-allowed";
+
+    let docName = recordName;
+    let access_token, site_id, drive_id, BASE_URL;
+
+    try {
+        console.log("=== SUBMIT START ===");
+
+        const formData = {};
+        document.querySelectorAll('#sleepApneaForm input, #sleepApneaForm select, #sleepApneaForm textarea').forEach(el => {
+            if (el.name && el.type !== 'file') {
+                formData[el.name] = el.type === 'checkbox' ? (el.checked ? 1 : 0) : el.value;
+            }
+        });
+
+        const patientId = formData.patient_id?.trim();
+        if (!patientId) throw new Error("Patient ID is required");
+        console.log("Patient ID:", patientId);
+
+        console.log("Fetching SharePoint credentials...");
+        loadingText.textContent = "Checking for records...";
+        loadingOverlay.classList.add('show');
+
+        const credRes = await fetch("https://www.medstat.ai/md-file/auth/sharepoint-credentials");
+        if (!credRes.ok) {
+            loadingOverlay.classList.remove('show');
+            throw new Error(`Credentials error: ${credRes.status}`);
+        }
+        let cred = await credRes.json();
+
+        if (cred.status === "wait" || cred.message === "wait") {
+            console.log("Backend returned WAIT status - waiting for credentials");
+            loadingText.textContent = "Please wait, processing your request...";
+            while (true) {
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                const pollRes = await fetch("https://www.medstat.ai/md-file/auth/sharepoint-credentials");
+                if (!pollRes.ok) {
+                    loadingOverlay.classList.remove('show');
+                    throw new Error(`Credentials poll error: ${pollRes.status}`);
+                }
+                const pollData = await pollRes.json();
+                if (pollData.status !== "wait" && pollData.message !== "wait") {
+                    cred = pollData;
+                    console.log("✓ Credentials ready");
+                    break;
+                }
+                console.log("Still waiting for credentials...");
+            }
+        }
+
+        access_token = cred.access_token || cred.accessToken || cred.token;
+        site_id = cred.site_id || cred.siteId;
+        drive_id = cred.drive_id || cred.driveId;
+
+        if (!access_token || !site_id || !drive_id) {
+            loadingOverlay.classList.remove('show');
+            throw new Error("Invalid SharePoint credentials");
+        }
+        console.log("✓ Credentials received");
+
+        BASE_URL = `https://graph.microsoft.com/v1.0/sites/${site_id}/drives/${drive_id}`;
+
+        console.log("Checking for previous patient records...");
+        const previousData = await checkPreviousPatientData(patientId, access_token, BASE_URL);
+
+        loadingOverlay.classList.remove('show');
+
+        if (previousData.hasData) {
+            console.log("Found previous data:", previousData);
+            const dialogResult = await showPreviousDataDialog(patientId, previousData);
+            console.log("Dialog result:", dialogResult);
+            if (dialogResult.action === 'view') {
+                console.log("User chose to view previous results");
+                showAlert("Redirecting to previous results...", "info");
+                // const redirectUrl = `/output-results?patient=${encodeURIComponent(patientId)}&date=${encodeURIComponent(dialogResult.date)}&time=${encodeURIComponent(dialogResult.time)}`;
+                
+                setTimeout(() => window.location.href = `/sleep_apnea_records?patient=${encodeURIComponent(patientId)}`, 1000);
+                return;
+            } else if (dialogResult.action === 'cancel') {
+                console.log("User cancelled operation");
+                resetSubmitButton();
+                return;
+            }
+            console.log("User chose to continue with new processing");
+        } else {
+            console.log("No previous data found, proceeding with new processing");
+        }
+
+        loadingOverlay.classList.add('show');
+        loadingText.textContent = "Creating document...";
+
+        // After docName is set (around line where "✓ Document created" is logged)
+        if (!docName) {
+            console.log("Creating new document...");
+            const docData = { doctype: DOCTYPE, ...formData };
+            const res = await frappe.call({ method: "frappe.client.insert", args: { doc: docData } });
+            docName = res.message.name;
+            console.log("✓ Document created:", docName);
+
+            // ADD THIS ↓
+            await frappe.call({
+                method: "frappe.client.set_value",
+                args: { doctype: DOCTYPE, name: docName, fieldname: "status", value: "Initialized" }
+            });
+            console.log("✓ Status set to Initialized");
+        }else {
+            console.log("Updating existing document...");
+            const docData = { doctype: DOCTYPE, name: docName, ...formData };
+            await frappe.call({ method: "frappe.client.save", args: { doc: docData } });
+            console.log("✓ Document updated:", docName);
+        }
+
+        async function ensureFolderLocal(path) {
+            const parts = path.split("/").filter(Boolean);
+            let current = "";
+            for (const part of parts) {
+                current = current ? `${current}/${part}` : part;
+                const check = await fetch(`${BASE_URL}/root:/${encodeURIComponent(current)}:`, { headers: { Authorization: `Bearer ${access_token}` } });
+                if (check.ok) { console.log(`✓ Folder exists: ${part}`); continue; }
+                console.log(`Creating folder: ${part}`);
+                const parent = current.slice(0, current.lastIndexOf("/")) || ".";
+                const url = parent === "."
+                    ? `${BASE_URL}/root/children`
+                    : `${BASE_URL}/root:/${encodeURIComponent(parent)}:/children`;
+                const create = await fetch(url, {
+                    method: "POST",
+                    headers: { Authorization: `Bearer ${access_token}`, "Content-Type": "application/json" },
+                    body: JSON.stringify({ name: part, folder: {}, "@microsoft.graph.conflictBehavior": "fail" })
+                });
+                if (!create.ok) {
+                    const err = await create.text();
+                    throw new Error(`Failed to create folder "${part}": ${err}`);
+                }
+                console.log(`✓ Created: ${part}`);
+            }
+        }
+
+        const now = new Date();
+        const dateFolder = now.toISOString().split('T')[0];
+        const timeFolder = now.toTimeString().split(' ')[0].replace(/:/g, '-');
+
+        const folderPath = `ERP-001/${patientId}/${dateFolder}/${timeFolder}`;
+        console.log("Creating folder structure:", folderPath);
+
+        // Create folders with overlay (no file uploading yet)
+        loadingText.textContent = "Preparing upload...";
+        loadingOverlay.classList.add('show');
+        await ensureFolderLocal(folderPath);
+        console.log("✓ All folders ready");
+
+        const folderInfo = await fetch(`${BASE_URL}/root:/${encodeURIComponent(folderPath)}:`, { headers: { Authorization: `Bearer ${access_token}` } });
+        if (!folderInfo.ok) throw new Error("Cannot access upload folder");
+        const patientFolderId = (await folderInfo.json()).id;
+        console.log("Upload folder ID:", patientFolderId);
+
+        // HIDE overlay before uploading so file progress bars are visible
+        loadingOverlay.classList.remove('show');
+        console.log("Starting file uploads...");
+
+        for (const field of attachFields) {
+            const files = selectedFiles[field.fieldname] || [];
+            for (const { file, id } of files) {
+                const progressBar = document.getElementById(`progress_${id}`);
+                const percentText = document.getElementById(`percent_${id}`);
+                try {
+                    if (file.size <= 4 * 1024 * 1024) {
+                            // Simulate progress for small files
+                            let fakeProgress = 0;
+                            const fakeTimer = setInterval(() => {
+                                fakeProgress = Math.min(fakeProgress + 10, 90);
+                                progressBar.style.width = fakeProgress + '%';
+                                percentText.textContent = fakeProgress + '%';
+                            }, 80);
+
+                            const uploadUrl = `${BASE_URL}/items/${patientFolderId}:/${encodeURIComponent(file.name)}:/content`;
+                            const res = await fetch(uploadUrl, {
+                                method: "PUT",
+                                headers: { Authorization: `Bearer ${access_token}`, "Content-Type": file.type || "application/octet-stream" },
+                                body: file
+                            });
+                            clearInterval(fakeTimer);
+                            if (!res.ok) throw new Error(`Upload failed: ${file.name}`);
+                            progressBar.style.width = "100%";
+                            percentText.textContent = "100%";
+                        } else {
+                        await uploadLargeFile(file, patientFolderId, access_token, BASE_URL, id);
+                    }
+//                 } catch (uploadErr) {
+//                     // progressBar.style.background = "#ef4444";
+//                     // percentText.textContent = "Failed";
+//                  // Error state — update to this
+// progressBar.style.background = "linear-gradient(90deg,#ef4444,#f87171)";
+// progressBar.style.width = "100%";
+// percentText.textContent = "Failed";
+//                     throw uploadErr;
+//                 }
+} catch (uploadErr) {
+                    progressBar.style.background = "linear-gradient(90deg,#ef4444,#f87171)";
+                    progressBar.style.width = "100%";
+                    percentText.textContent = "Failed";
+
+                    // ADD THIS ↓
+                    if (docName) {
+                        try {
+                            await frappe.call({
+                                method: "frappe.client.set_value",
+                                args: { doctype: DOCTYPE, name: docName, fieldname: "status", value: "Interrupted" }
+                            });
+                            console.log("✓ Status set to Interrupted");
+                        } catch (statusErr) {
+                            console.error("Could not set Interrupted status:", statusErr);
+                        }
+                    }
+
+                    throw uploadErr;
+                }
+            }
+        }
+        console.log("✓ All files uploaded");
+
+        // Show overlay again for post-upload steps (set status, submit)
+        loadingText.textContent = "Finalising submission...";
+        loadingOverlay.classList.add('show');
+
+        console.log("Setting status to Pending after upload completion...");
+        await frappe.call({
+            method: "frappe.client.set_value",
+            args: { doctype: DOCTYPE, name: docName, fieldname: "status", value: "Pending" }
+        });
+        console.log("✓ Status set to Pending");
+
+        console.log("Submitting document...");
+        await frappe.call({ method: "run_doc_method", args: { dt: DOCTYPE, dn: docName, method: "submit" } });
+        console.log("✓ Document submitted");
+
+        // Hide overlay then show processing card
+        loadingOverlay.classList.remove('show');
+        resetSubmitButton();
+        showProcessingCard(patientId);
+        console.log("✓ Upload complete. Processing notification shown.");
+
+    // } catch (err) {
+    //     console.error("=== SUBMIT ERROR ===");
+    //     console.error("Error:", err);
+    //     loadingOverlay.classList.remove('show');
+    //     showAlert("Failed: " + (err.message || "Upload interrupted"), "error");
+    //     resetSubmitButton();
+    // }
+    } catch (err) {
+        console.error("=== SUBMIT ERROR ===");
+        console.error("Error:", err);
+        loadingOverlay.classList.remove('show');
+
+        // ADD THIS ↓ — if doc was created but something failed mid-way
+        if (docName) {
+            try {
+                await frappe.call({
+                    method: "frappe.client.set_value",
+                    args: { doctype: DOCTYPE, name: docName, fieldname: "status", value: "Interrupted" }
+                });
+                console.log("✓ Status set to Interrupted (outer catch)");
+            } catch (statusErr) {
+                console.error("Could not set Interrupted status:", statusErr);
+            }
+        }
+
+        showAlert("Failed: " + (err.message || "Upload interrupted"), "error");
+        resetSubmitButton();
+    }
+});
+
+function resetSubmitButton() {
+    const submitBtn = document.getElementById('submitBtn');
+    if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Submit";
+        submitBtn.style.opacity = "1";
+        submitBtn.style.cursor = "pointer";
+    }
+}
+
+async function uploadLargeFile(file, folderId, token, baseUrl, progressId) {
+    const progressBar = document.getElementById(`progress_${progressId}`);
+    const percentText = document.getElementById(`percent_${progressId}`);
+    const chunkSize = 10 * 1024 * 1024;
+    const createSessionUrl = `${baseUrl}/items/${folderId}:/${encodeURIComponent(file.name)}:/createUploadSession`;
+    const sessionRes = await fetch(createSessionUrl, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ "@microsoft.graph.conflictBehavior": "replace" })
+    });
+    if (!sessionRes.ok) throw new Error("Failed to create upload session");
+    const { uploadUrl } = await sessionRes.json();
+    let uploaded = 0;
+    const fileSize = file.size;
+    while (uploaded < fileSize) {
+        const start = uploaded;
+        const end = Math.min(uploaded + chunkSize, fileSize);
+        const chunk = file.slice(start, end);
+        const res = await fetch(uploadUrl, {
+            method: "PUT",
+            headers: {
+                "Content-Length": chunk.size,
+                "Content-Range": `bytes ${start}-${end - 1}/${fileSize}`
+            },
+            body: chunk
+        });
+        if (res.status === 200 || res.status === 201) {
+            progressBar.style.width = "100%";
+            percentText.textContent = "100%";
+            return;
+        }
+        if (res.status === 202) {
+            const range = res.headers.get("Next-Expected-Ranges") || "";
+            uploaded = parseInt(range.split("-")[0]) || end;
+        } else {
+            throw new Error("Upload chunk failed");
+        }
+        const percent = Math.round((uploaded / fileSize) * 100);
+        progressBar.style.width = `${percent}%`;
+        percentText.textContent = `${percent}%`;
+    }
+}
+
+document.getElementById('cancelBtn').onclick = () => location.reload();
+</script>
+
+{% endblock %}

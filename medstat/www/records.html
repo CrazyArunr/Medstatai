@@ -1,0 +1,1170 @@
+{% extends "templates/web.html" %}
+
+{% block title %}
+{{ page_title }}
+{% endblock %}
+
+{% block page_content %}
+
+<!-- ===== MedStat Dynamic List Page (single file: HTML + CSS + JS) ===== -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+<br>
+<div class="medstat-container">
+    <div class="heading-container">
+        <h2 class="medstat-page-title">{{ page_title }}</h2>
+        <div class="medstat-top-bar">
+            <div class="medstat-right-controls">
+                <label for="medstat-search" class="medstat-search-label">Search</label>
+                <input type="search" id="medstat-search" class="medstat-search-input" placeholder="Type to filter...">
+                <button class="medstat-add-btn">+ Add</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="medstat-table-wrapper">
+        <table class="medstat-table" id="medstat-data-table" role="table" aria-label="{{ page_title }}">
+            <thead>
+                <tr>
+                    <th scope="col">ID</th> <!-- Always show ID (name) as the first column -->
+                    {% for col in columns if col.fieldname != 'name' %}
+                        <th scope="col">{{ col.label }}</th>
+                    {% endfor %}
+                    <th scope="col">Action</th>
+                </tr>
+            </thead>
+            <tbody id="medstat-table-body">
+                {% for row in data %}
+                <tr data-name="{{ row.name }}" data-owner="{{ row.owner }}">
+                    <td>{{ row.name }}</td> <!-- Always render ID (name) first -->
+                    {% for col in columns if col.fieldname != 'name' %}
+                        <td>{{ row[col.fieldname] }}</td>
+                    {% endfor %}
+                    <td class="medstat-settings-cell">
+                        <button class="medstat-settings-btn" aria-expanded="false" title="Settings">⋮</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="medstat-bottom-bar">
+        <span id="medstat-total-records">Total Records: {{ total }}</span>
+        <div class="medstat-bottom-actions">
+            <button id="medstat-load-more-btn" class="medstat-load-more-btn">More</button>
+        </div>
+    </div>
+
+    <!-- Modal for displaying folder tree -->
+    <div id="folderModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Folder Structure</h3>
+                <span class="close">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div id="breadcrumb" class="breadcrumb"></div>
+                <div id="countsTableContainer" class="counts-table-container">
+                    <table id="countsTable" class="counts-table">
+                        <thead>
+                            <tr>
+                                <th>Folder</th>
+                                <th>Subfolders</th>
+                                <th>Files</th>
+                            </tr>
+                        </thead>
+                        <tbody id="countsTableBody"></tbody>
+                    </table>
+                </div>
+                <div id="folderTree" class="tree-view"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Success Modal for Transfer Confirmation -->
+    <div id="successModal" class="modal">
+        <div class="modal-content success-modal-content">
+            <div class="modal-header success-modal-header">
+                <h3>Transfer Status</h3>
+                <span class="close success-close">&times;</span>
+            </div>
+            <div class="modal-body success-modal-body">
+                <p id="successMessage"></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Expose values to JS -->
+<script>
+    const MEDSTAT_DOCTYPE = "{{ doctype }}";
+    const MEDSTAT_COLUMNS = {{ columns | tojson }};
+    let MEDSTAT_START = {{ limit }};
+    const MEDSTAT_LIMIT = 6; // 6 records per load
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+<style>
+/* ===== MedStat namespaced styles (Bootstrap-safe) ===== */
+/* Horizontal scroll bar size adjust */
+::-webkit-scrollbar {
+    height: 6px; /* default*/
+}
+
+::-webkit-scrollbar-thumb {
+    background: #888; /* scrollbar color */
+    border-radius: 3px; /* round edges */
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #555; /* hover color */
+}
+
+.medstat-container {
+    padding: 60px 10px; /* Reduced padding for mobile */
+    font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #2b2b2b;
+    width: 100%;
+    overflow-x: visible;
+}
+
+/* Header / Top bar */
+.medstat-page-title {
+    font-size: 1.9rem;
+    font-weight: 700;
+    margin: 0 0 12px 0;
+    color: #2e0249;
+}
+
+.heading-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.medstat-top-bar {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.medstat-right-controls {
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+}
+
+.medstat-add-btn {
+    background: linear-gradient(180deg, #8a33c3, #6c1f99);
+    color: #fff;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    box-shadow: 0 4px 10px rgba(108, 31, 153, 0.12);
+    font-size: 14px; /* Adjusted for mobile */
+}
+
+.medstat-search-label {
+    font-size: 16px;
+    color: #5b3a66;
+}
+
+.medstat-search-input {
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid #e6d7f0;
+    min-width: 220px;
+    outline: none;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.02);
+    text-align: center;
+    margin-bottom: 0;
+    font-size: 14px; /* Adjusted for mobile */
+}
+
+/* Table wrapper */
+.medstat-table-wrapper {
+    overflow-x: auto;
+    border-radius: 10px;
+    background: #ffffff;
+    box-shadow: 0 6px 20px rgba(46, 2, 73, 0.06);
+    width: 100%;
+}
+
+/* Table base */
+.medstat-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 1500px;
+}
+
+/* Cells */
+.medstat-table th,
+.medstat-table td {
+    padding: 12px 14px;
+    border-bottom: 1px solid rgba(46, 2, 73, 0.06);
+    white-space: nowrap;
+    vertical-align: middle;
+    font-size: 14px;
+    min-width: 150px;
+}
+
+/* Header styling (purple) */
+.medstat-table th {
+    position: sticky;
+    top: 0;
+    background: linear-gradient(180deg, #7d1fa4, #61147f);
+    color: #fff;
+    font-weight: 700;
+    text-align: left;
+    z-index: 4;
+}
+
+/* Row striping */
+.medstat-table tbody tr:nth-child(odd) {
+    background: #fff;
+}
+
+.medstat-table tbody tr:nth-child(even) {
+    background: #f5f5f5;
+}
+
+/* Freeze first and last columns */
+.medstat-table th:first-child,
+.medstat-table td:first-child,
+.medstat-table th:last-child,
+.medstat-table td:last-child {
+    position: sticky;
+    z-index: 5;
+    background-clip: padding-box;
+}
+
+.medstat-table th:first-child,
+.medstat-table td:first-child {
+    left: 0;
+}
+
+.medstat-table th:last-child,
+.medstat-table td:last-child {
+    right: 0;
+    text-align: center;
+    min-width: 64px;
+}
+
+/* Inherit background for sticky columns */
+.medstat-table td:first-child,
+.medstat-table td:last-child {
+    background: inherit;
+}
+
+.medstat-table tbody tr:nth-child(odd) td:first-child,
+.medstat-table tbody tr:nth-child(odd) td:last-child {
+    background: #fff;
+}
+
+.medstat-table tbody tr:nth-child(even) td:first-child,
+.medstat-table tbody tr:nth-child(even) td:last-child {
+    background: #f5f5f5;
+}
+
+/* Settings button */
+.medstat-settings-cell {
+    position: relative;
+    width: 64px;
+}
+
+.medstat-settings-btn {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    font-size: 16px;
+    padding: 6px;
+    border-radius: 6px;
+}
+
+/* Dropdown */
+.medstat-settings-dropdown {
+    display: none;
+    position: absolute;
+    top: 38px;
+    left: 50%;
+    transform: translateX(-30%);
+    min-width: 140px;
+    background: #fff;
+    box-shadow: 0 8px 20px rgba(46, 2, 73, 0.12);
+    z-index: 9999;
+}
+
+.medstat-settings-dropdown a {
+    display: block;
+    padding: 8px 10px;
+    text-decoration: none;
+    color: #2b2b2b;
+    border-radius: 6px;
+    font-size: 14px;
+    line-height: 1.2;
+}
+
+.medstat-settings-dropdown a:hover {
+    background: #f3eef8;
+}
+
+/* Bottom bar */
+.medstat-bottom-bar {
+    margin-top: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.medstat-load-more-btn {
+    background: linear-gradient(180deg, #7d1fa4, #61147f);
+    color: white;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 14px; /* Adjusted for mobile */
+}
+
+/* Modal styles */
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    background-color: rgba(0,0,0,0.4);
+}
+
+.modal-content {
+    background-color: #fefefe;
+    margin: 5% auto;
+    padding: 15px; /* Reduced padding for mobile */
+    border: 1px solid #888;
+    width: 90%;
+    max-width: 500px; /* Reduced max-width for mobile */
+    border-radius: 12px;
+}
+
+.modal-header {
+    background: linear-gradient(90deg, #6a1b9a, #ab47bc);
+    color: white;
+    padding: 10px 15px; /* Reduced padding for mobile */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+}
+
+.modal-header h3 {
+    margin: 0;
+    font-size: 18px; /* Reduced font size for mobile */
+    font-weight: 500;
+    text-align: center;
+    flex-grow: 1;
+}
+
+.close {
+    color: white;
+    font-size: 20px; /* Reduced font size for mobile */
+    transition: color 0.3s;
+    cursor: pointer;
+    position: absolute;
+    right: 15px;
+}
+
+.close:hover,
+.close:focus {
+    color: #e0e0e0;
+}
+
+.tree-view {
+    font-family: Arial, sans-serif;
+    margin-top: 10px;
+}
+
+.tree-view ul {
+    list-style-type: none;
+    padding-left: 15px; /* Reduced padding for mobile */
+}
+
+.tree-view li {
+    margin: 5px 0;
+    display: flex;
+    align-items: center;
+}
+
+.tree-view .folder {
+    cursor: pointer;
+}
+
+.tree-view .folder::before {
+    content: "📁";
+}
+
+.tree-view .file::before {
+    content: "📄";
+}
+
+.tree-view .hidden {
+    display: none;
+}
+
+.tree-view .selected {
+    background-color: #e0d4ff;
+    border-radius: 4px;
+    padding: 2px 5px;
+}
+
+.modal-body {
+    padding: 15px; /* Reduced padding for mobile */
+    background-color: #f9fafb;
+    max-height: 400px; /* Reduced max-height for mobile */
+    overflow-y: auto;
+}
+
+.breadcrumb {
+    background-color: #e9ecef;
+    padding: 8px 12px; /* Reduced padding for mobile */
+    border-radius: 6px;
+    margin-bottom: 15px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.breadcrumb span {
+    cursor: pointer;
+    color: #6a1b9a;
+    font-weight: 500;
+    font-size: 14px; /* Reduced font size for mobile */
+    transition: color 0.3s;
+}
+
+.breadcrumb span:hover {
+    color: #ab47bc;
+}
+
+.breadcrumb span:not(:last-child)::after {
+    content: ">";
+    color: #666;
+    margin: 0 6px; /* Reduced margin for mobile */
+}
+
+.counts-table-container {
+    margin-top: 10px;
+    margin-bottom: 15px; /* Reduced margin for mobile */
+    overflow-x: auto;
+}
+
+.counts-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.counts-table th,
+.counts-table td {
+    border: 1px solid #ddd;
+    padding: 6px; /* Reduced padding for mobile */
+    text-align: left;
+    font-size: 12px; /* Reduced font size for mobile */
+}
+
+.counts-table th {
+    background-color: #4a148c;
+    color: white;
+}
+
+.counts-table tr:nth-child(even) {
+    background-color: #f2f2f2;
+}
+
+/* Success Modal Styles */
+.success-modal-content {
+    background-color: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+    animation: fadeIn 0.3s ease-in-out;
+    max-width: 300px; /* Reduced max-width for mobile */
+}
+
+.success-modal-header {
+    background: linear-gradient(90deg, #43a047, #66bb6a);
+    border-top-left-radius: 12px;
+    border-top-right-radius: 12px;
+}
+
+.success-modal-body {
+    background-color: #f9fafb;
+    text-align: center;
+    padding: 15px; /* Reduced padding for mobile */
+}
+
+.success-modal-body p {
+    margin: 0;
+    font-size: 14px; /* Reduced font size for mobile */
+    color: #333;
+    line-height: 1.4;
+    font-weight: 500;
+}
+
+.success-close {
+    color: white;
+    font-size: 20px; /* Reduced font size for mobile */
+    transition: color 0.3s;
+    cursor: pointer;
+    position: absolute;
+    right: 15px;
+}
+
+.success-close:hover,
+.success-close:focus {
+    color: #e0e0e0;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Responsive tweaks */
+@media (max-width: 820px) {
+    .medstat-container {
+        padding: 40px 10px; /* Further reduced padding */
+    }
+    .medstat-page-title {
+        font-size: 1.5rem; /* Reduced title size */
+    }
+    .medstat-search-input {
+        min-width: 150px; /* Slightly larger input */
+    }
+    .medstat-table {
+        min-width: 1000px; /* Reduced min-width for better scrolling */
+    }
+    .medstat-table th,
+    .medstat-table td {
+        padding: 8px 10px; /* Reduced padding */
+        font-size: 12px; /* Reduced font size */
+    }
+    .medstat-settings-btn {
+        font-size: 14px; /* Adjusted button size */
+    }
+    .medstat-load-more-btn {
+        font-size: 12px; /* Reduced font size */
+        padding: 6px 10px; /* Reduced padding */
+    }
+    .modal-content {
+        max-width: 400px; /* Adjusted modal width */
+    }
+    .modal-header h3 {
+        font-size: 16px; /* Adjusted header size */
+    }
+}
+
+@media (max-width: 576px) {
+    .medstat-container {
+        padding: 20px 5px; /* Minimal padding for mobile */
+    }
+    .medstat-page-title {
+        font-size: 1.2rem; /* Smaller title for mobile */
+        margin-bottom: 8px;
+    }
+    .medstat-top-bar {
+        flex-direction: column; /* Stack search and add button */
+        align-items: flex-start;
+    }
+    .medstat-right-controls {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px; /* Reduced gap */
+    }
+    .medstat-search-input {
+        min-width: 100%; /* Full width on mobile */
+        max-width: 200px; /* Limit max width */
+    }
+    .medstat-add-btn {
+        width: 100%; /* Full width on mobile */
+        max-width: 200px; /* Limit max width */
+    }
+    .medstat-table {
+        min-width: 600px; /* Further reduced for mobile */
+    }
+    .medstat-table th,
+    .medstat-table td {
+        padding: 6px 8px; /* Further reduced padding */
+        font-size: 10px; /* Smaller font for mobile */
+        min-width: 100px; /* Reduced min-width */
+    }
+    .medstat-settings-cell {
+        width: 40px; /* Reduced width */
+    }
+    .medstat-settings-btn {
+        font-size: 12px; /* Smaller button size */
+    }
+    .medstat-settings-dropdown {
+        min-width: 120px; /* Reduced dropdown width */
+        transform: translateX(-20%);
+        top: 30px; /* Adjusted position */
+    }
+    .medstat-settings-dropdown a {
+        font-size: 12px; /* Smaller font size */
+        padding: 6px 8px; /* Reduced padding */
+    }
+    .medstat-bottom-bar {
+        flex-direction: column;
+        gap: 6px; /* Reduced gap */
+        text-align: center;
+    }
+    #medstat-total-records {
+        font-size: 12px; /* Smaller font size */
+    }
+    .medstat-load-more-btn {
+        width: 100%; /* Full width on mobile */
+        max-width: 200px; /* Limit max width */
+    }
+    .modal-content {
+        max-width: 90%; /* Full width on very small screens */
+        margin: 10% auto;
+    }
+    .modal-header h3 {
+        font-size: 14px; /* Smaller header */
+    }
+    .close, .success-close {
+        font-size: 18px; /* Smaller close button */
+    }
+    .modal-body {
+        max-height: 300px; /* Reduced height */
+        padding: 10px; /* Reduced padding */
+    }
+    .breadcrumb span {
+        font-size: 12px; /* Smaller breadcrumb text */
+    }
+    .counts-table th,
+    .counts-table td {
+        font-size: 10px; /* Smaller table text */
+        padding: 4px; /* Reduced padding */
+    }
+    .success-modal-content {
+        max-width: 90%; /* Full width on mobile */
+    }
+    .success-modal-body p {
+        font-size: 12px; /* Smaller text */
+    }
+}
+</style>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+<script>
+(function () {
+    "use strict";
+
+    // Helpers
+    function safeText(v) { return (v === null || v === undefined) ? "" : String(v); }
+
+    // Close & remove all dropdowns
+    function closeAllDropdowns() {
+        document.querySelectorAll(".medstat-settings-dropdown").forEach(d => d.remove());
+        document.querySelectorAll(".medstat-settings-btn").forEach(b => b.setAttribute("aria-expanded", "false"));
+    }
+
+    // Create & show an outside-the-table dropdown
+    function showOutsideDropdown(btn, userId, userName) {
+        closeAllDropdowns();
+
+        const dropdown = document.createElement("div");
+        dropdown.className = "medstat-settings-dropdown";
+        dropdown.setAttribute("role", "menu");
+        dropdown.innerHTML = `
+            <a href="#" role="menuitem" data-action="view-documents">View Documents</a>
+            <a href="#" role="menuitem" data-action="download">Download</a>
+        `;
+
+        document.body.appendChild(dropdown);
+
+        // Temporarily show offscreen to measure
+        dropdown.style.display = "block";
+        dropdown.style.visibility = "hidden";
+        dropdown.style.position = "absolute";
+        dropdown.style.left = "-9999px";
+        dropdown.style.top = "-9999px";
+
+        const rect = btn.getBoundingClientRect();
+        const margin = 6;
+
+        requestAnimationFrame(() => {
+            const real = dropdown.getBoundingClientRect();
+            let top = rect.bottom + window.scrollY + margin;
+            let left = rect.left + window.scrollX + (btn.offsetWidth / 2) - (real.width / 2);
+
+            // Adjust for overflow right
+            if (left + real.width > window.innerWidth + window.scrollX) {
+                left = rect.right + window.scrollX - real.width - margin;
+            }
+
+            // Adjust for overflow left
+            if (left < window.scrollX) {
+                left = rect.left + window.scrollX;
+            }
+
+            // Adjust for overflow bottom
+            if (top + real.height > window.innerHeight + window.scrollY) {
+                top = rect.top + window.scrollY - real.height - margin;
+            }
+
+            dropdown.style.top = `${top}px`;
+            dropdown.style.left = `${left}px`;
+            dropdown.style.visibility = "visible";
+            dropdown.style.zIndex = "9999";
+        });
+
+        btn.setAttribute("aria-expanded", "true");
+        return dropdown;
+    }
+
+    // Create a table row
+    function appendRow(tbody, rowObj) {
+        const tr = document.createElement("tr");
+        tr.setAttribute("data-name", rowObj.name);
+        tr.setAttribute("data-owner", rowObj.owner);
+
+        if (!Array.isArray(MEDSTAT_COLUMNS)) {
+            console.warn("MEDSTAT_COLUMNS not defined or not an array");
+            return;
+        }
+
+        // Always add the 'name' (ID) field as the first column
+        const tdId = document.createElement("td");
+        tdId.innerText = safeText(rowObj.name);
+        tr.appendChild(tdId);
+
+        // Add other columns, excluding 'name'
+        MEDSTAT_COLUMNS.forEach(col => {
+            if (col.fieldname !== 'name') {
+                const td = document.createElement("td");
+                td.innerText = safeText(rowObj[col.fieldname]);
+                tr.appendChild(td);
+            }
+        });
+
+        // Add the Action column
+        const tdSettings = document.createElement("td");
+        tdSettings.className = "medstat-settings-cell";
+        tdSettings.innerHTML = `<button class="medstat-settings-btn" aria-expanded="false" title="Settings">⋮</button>`;
+        tr.appendChild(tdSettings);
+        tbody.appendChild(tr);
+    }
+
+    // Folder tree and download logic
+    let folderTreeData = [];
+    let currentlySelectedItem = null;
+
+    async function proceedDownload(userId, userName, btn) {
+        try {
+            const originalText = btn.innerText;
+            btn.innerText = 'Loading...';
+            btn.disabled = true;
+
+            const sharePointPaths = [`${userName}/${userId}`];
+            const transferUrl = `https://www.medstat.ai/md-file/transfer`;
+            const transferResponse = await fetch(transferUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ sharePointPaths })
+            });
+
+            const result = await transferResponse.json();
+
+            if (transferResponse.ok) {
+                const successModal = document.getElementById('successModal');
+                const successMessage = document.getElementById('successMessage');
+                successMessage.innerText = `Transfer completed successfully. ${result.transferred} file(s) transferred to SFTP server.`;
+                successModal.style.display = 'block';
+            } else {
+                throw new Error(result.error || 'Transfer failed');
+            }
+        } catch (error) {
+            console.error('Error during transfer:', error);
+            const successModal = document.getElementById('successModal');
+            const successMessage = document.getElementById('successMessage');
+            successMessage.innerText = `Failed to initiate transfer: ${error.message}`;
+            successModal.style.display = 'block';
+        } finally {
+            btn.innerText = '⋮';
+            btn.disabled = false;
+        }
+    }
+
+    async function fetchFolderStructure(userId, userName) {
+        try {
+            const apiUrl = `https://www.medstat.ai/md-file/view/files?username=${encodeURIComponent(userName)}&formId=${encodeURIComponent(userId)}&folderPath=`;
+            const response = await fetch(apiUrl, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error(`API call failed with status ${response.status}`);
+            }
+
+            folderTreeData = await response.json();
+            displayFolderTree(folderTreeData, userName, userId);
+        } catch (error) {
+            console.error('Error fetching folder structure:', error);
+            alert('Failed to fetch folder structure: ' + error.message);
+        }
+    }
+
+    function openFile(downloadUrl) {
+        const iframe = document.createElement("iframe");
+        iframe.style.display = "none";
+        iframe.src = downloadUrl;
+        document.body.appendChild(iframe);
+    }
+
+    function displayFolderTree(folderTree, userName, userId) {
+        const treeContainer = document.getElementById('folderTree');
+        treeContainer.innerHTML = '';
+        const breadcrumbContainer = document.getElementById('breadcrumb');
+        breadcrumbContainer.innerHTML = '';
+        const countsTableBody = document.getElementById('countsTableBody');
+        countsTableBody.innerHTML = '';
+
+        const initialPath = [
+            { name: userName || 'Administrator', path: [] },
+            { name: userId, path: folderTree }
+        ];
+        updateBreadcrumb(initialPath);
+
+        function updateBreadcrumb(path) {
+            breadcrumbContainer.innerHTML = '';
+            countsTableBody.innerHTML = '';
+
+            if (path.length > initialPath.length && path[path.length - 1].path !== null) {
+                let foldersToDisplay = [];
+                let currentLevel = folderTree;
+                for (let i = initialPath.length; i < path.length; i++) {
+                    const folderName = path[i].name;
+                    const foundFolder = currentLevel.find(item => item.name === folderName && item.type === 'folder');
+                    if (foundFolder) {
+                        currentLevel = foundFolder.children || [];
+                    } else {
+                        break;
+                    }
+                }
+
+                const currentFolderName = path[path.length - 1].name;
+                const counts = calculateCounts(currentLevel);
+                foldersToDisplay = [{ name: currentFolderName, subfolderCount: counts.subfolderCount, fileCount: counts.fileCount }];
+
+                foldersToDisplay.forEach(item => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${item.name}</td>
+                        <td>${item.subfolderCount}</td>
+                        <td>${item.fileCount}</td>
+                    `;
+                    countsTableBody.appendChild(row);
+                });
+            }
+
+            path.forEach((item, index) => {
+                const span = document.createElement('span');
+                span.textContent = item.name;
+                span.addEventListener('click', () => {
+                    treeContainer.innerHTML = '';
+                    const ul = document.createElement('ul');
+                    createTree(folderTree, ul, path.slice(0, index + 1));
+                    treeContainer.appendChild(ul);
+                    updateBreadcrumb(path.slice(0, index + 1));
+                });
+                breadcrumbContainer.appendChild(span);
+            });
+        }
+
+        function calculateCounts(items) {
+            let subfolderCount = 0;
+            let fileCount = 0;
+
+            items.forEach(item => {
+                if (item.type === 'folder') {
+                    subfolderCount++;
+                    if (item.children && item.children.length > 0) {
+                        const childCounts = calculateCounts(item.children);
+                        fileCount += childCounts.fileCount;
+                    }
+                } else if (item.type === 'file') {
+                    fileCount++;
+                }
+            });
+
+            return { subfolderCount, fileCount };
+        }
+
+        function createTree(items, parentUl, currentPath = initialPath) {
+            items.forEach(item => {
+                const li = document.createElement('li');
+                li.className = item.type === 'folder' ? 'folder' : 'file';
+                
+                const nameSpan = document.createElement('span');
+                nameSpan.textContent = item.name;
+                li.appendChild(nameSpan);
+
+                if (item.type === 'folder' && item.children && item.children.length > 0) {
+                    const downloadBtn = document.createElement('i');
+                    downloadBtn.className = 'fas fa-download';
+                    downloadBtn.style.cursor = 'pointer';
+                    downloadBtn.style.marginLeft = '10px';
+                    downloadBtn.style.color = '#4a148c';
+                    downloadBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const fullPath = currentPath.slice(initialPath.length).map(p => p.name).join('/');
+                        downloadFolder(userName, userId, fullPath ? `${fullPath}/${item.name}` : item.name);
+                    });
+                    li.appendChild(downloadBtn);
+
+                    const ul = document.createElement('ul');
+                    ul.className = 'hidden';
+                    li.appendChild(ul);
+                    createTree(item.children, ul, [...currentPath, { name: item.name, path: item.children }]);
+                    
+                    li.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        if (currentlySelectedItem) {
+                            currentlySelectedItem.classList.remove('selected');
+                        }
+                        li.classList.add('selected');
+                        currentlySelectedItem = li;
+
+                        ul.classList.toggle('hidden');
+                        const newPath = [...currentPath, { name: item.name, path: item.children }];
+                        updateBreadcrumb(newPath);
+                    });
+                } else if (item.type === 'file' && item.downloadUrl) {
+                    li.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        if (currentlySelectedItem) {
+                            currentlySelectedItem.classList.remove('selected');
+                        }
+                        li.classList.add('selected');
+                        currentlySelectedItem = li;
+
+                        const newPath = [...currentPath, { name: item.name, path: null }];
+                        openFile(item.downloadUrl);
+                        updateBreadcrumb(newPath);
+                    });
+                }
+
+                parentUl.appendChild(li);
+            });
+        }
+
+        const ul = document.createElement('ul');
+        createTree(folderTree, ul);
+        treeContainer.appendChild(ul);
+
+        const modal = document.getElementById('folderModal');
+        modal.style.display = 'block';
+    }
+
+    async function downloadFolder(userName, userId, folderName) {
+        try {
+            const apiUrl = `https://www.medstat.ai/md-file/view/download-folder?username=${encodeURIComponent(userName)}&formId=${encodeURIComponent(userId)}&folderPath=${encodeURIComponent(folderName || '')}`;
+            const response = await fetch(apiUrl, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error(`Failed to download folder: ${response.status}`);
+            }
+
+            const zipBlob = await response.blob();
+            const downloadName = folderName ? folderName.split('/').pop() : userId;
+            const url = window.URL.createObjectURL(zipBlob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${downloadName}.zip`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+        } catch (error) {
+            console.error('Error downloading folder:', error);
+            alert('Failed to download folder: ' + error.message);
+        }
+    }
+
+    // DOM ready
+    document.addEventListener("DOMContentLoaded", function () {
+        const tbody = document.getElementById("medstat-table-body");
+        const loadMoreBtn = document.getElementById("medstat-load-more-btn");
+        const searchInput = document.getElementById("medstat-search");
+        const addBtn = document.querySelector(".medstat-add-btn");
+
+        let activeDropdown = null;
+
+        document.addEventListener("click", function (ev) {
+            const target = ev.target;
+
+            if (target.classList && target.classList.contains("medstat-settings-btn")) {
+                ev.stopPropagation();
+                const expanded = target.getAttribute("aria-expanded") === "true";
+                if (expanded) {
+                    closeAllDropdowns();
+                    return;
+                }
+
+                const row = target.closest("tr");
+                const userId = row.getAttribute("data-name");
+                const userName = row.getAttribute("data-owner");
+                activeDropdown = showOutsideDropdown(target, userId, userName);
+
+                activeDropdown.querySelectorAll("[data-action]").forEach(action => {
+                    action.addEventListener("click", (e) => {
+                        e.preventDefault();
+                        const actionType = action.getAttribute("data-action");
+                        if (actionType === "view-documents") {
+                            fetchFolderStructure(userId, userName);
+                        } else if (actionType === "download") {
+                            proceedDownload(userId, userName, target);
+                        }
+                        closeAllDropdowns();
+                    });
+                });
+                return;
+            }
+
+            const dd = target.closest && target.closest(".medstat-settings-dropdown");
+            if (dd) {
+                ev.preventDefault();
+                closeAllDropdowns();
+                return;
+            }
+
+            closeAllDropdowns();
+        });
+
+        document.addEventListener("keydown", function (ev) {
+            if (ev.key === "Escape") closeAllDropdowns();
+        });
+
+        document.querySelector('.close').addEventListener('click', () => {
+            document.getElementById('folderModal').style.display = 'none';
+            if (currentlySelectedItem) {
+                currentlySelectedItem.classList.remove('selected');
+                currentlySelectedItem = null;
+            }
+        });
+
+        document.querySelector('.success-close').addEventListener('click', () => {
+            document.getElementById('successModal').style.display = 'none';
+        });
+
+        window.addEventListener('click', (event) => {
+            const folderModal = document.getElementById('folderModal');
+            const successModal = document.getElementById('successModal');
+            if (event.target === folderModal) {
+                folderModal.style.display = 'none';
+                if (currentlySelectedItem) {
+                    currentlySelectedItem.classList.remove('selected');
+                    currentlySelectedItem = null;
+                }
+            }
+            if (event.target === successModal) {
+                successModal.style.display = 'none';
+            }
+        });
+
+        if (searchInput) {
+            searchInput.addEventListener("input", function () {
+                const filter = this.value.trim().toLowerCase();
+                document.querySelectorAll("#medstat-table-body tr").forEach(row => {
+                    row.style.display = row.textContent.toLowerCase().includes(filter) ? "" : "none";
+                });
+            });
+        }
+
+        if (loadMoreBtn) {
+            loadMoreBtn.addEventListener("click", function () {
+                loadMoreBtn.disabled = true;
+                const prevText = loadMoreBtn.innerText;
+                loadMoreBtn.innerText = "Loading...";
+
+                if (typeof frappe !== "undefined" && frappe.call) {
+                    frappe.call({
+                        method: "medstat.www.records.load_more_data",
+                        args: {
+                            doctype: MEDSTAT_DOCTYPE,
+                            start: MEDSTAT_START,
+                            limit: MEDSTAT_LIMIT
+                        },
+                        callback: function (r) {
+                            if (r && r.message && r.message.length) {
+                                r.message.forEach(row => appendRow(tbody, row));
+                                MEDSTAT_START += MEDSTAT_LIMIT;
+                                loadMoreBtn.disabled = false;
+                                loadMoreBtn.innerText = prevText;
+                            } else {
+                                loadMoreBtn.style.display = "none";
+                            }
+                        },
+                        error: function () {
+                            if (typeof frappe !== "undefined" && frappe.msgprint) {
+                                frappe.msgprint("Failed to load more data");
+                            } else {
+                                console.error("Failed to load more data");
+                            }
+                            loadMoreBtn.disabled = false;
+                            loadMoreBtn.innerText = prevText;
+                        }
+                    });
+                } else {
+                    console.warn("frappe.call not available. Load-more requires server integration.");
+                    loadMoreBtn.disabled = false;
+                    loadMoreBtn.innerText = prevText;
+                }
+            });
+        }
+
+        if (addBtn) {
+            addBtn.addEventListener("click", function () {
+                if (MEDSTAT_DOCTYPE) {
+                    window.location.href = `/forms/${MEDSTAT_DOCTYPE}`;
+                } else {
+                    alert("Doctype is not defined.");
+                }
+            });
+        }
+
+        window.addEventListener("scroll", function () {
+            closeAllDropdowns();
+        }, true);
+
+        document.querySelectorAll(".medstat-settings-btn").forEach(b => b.setAttribute("aria-expanded", "false"));
+    });
+})();
+</script>
+{% endblock %}

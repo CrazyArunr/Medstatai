@@ -1,0 +1,2359 @@
+{% extends "templates/web.html" %}
+
+{% block title %}
+{{ _("WEB PORTAL") }}
+{% endblock %}
+
+{% block page_content %}
+
+<div class="formbold-main-wrapper">
+    <div class="formbold-form-wrapper">
+        <div class="ms-card">
+            <div class="wizard-progress">
+                {% set tab_fields = fields | selectattr("fieldtype", "equalto", "Tab Break") | list %}
+                {% for tab in tab_fields %}
+                    <div class="step {% if loop.first %}current{% endif %}">
+                        <div class="node"></div>
+                        <span>{{ tab.label or "Step " ~ loop.index }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <br><br><br><br>
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+        <form method="POST">
+            {% for field in fields %}
+                {% if field.fieldtype == "Tab Break" %}
+                    {% if loop.index != 1 %}</div></div></div>{% endif %}
+                    <div class="formbold-section {% if loop.first %}active{% endif %}" id="{{ field.fieldname }}">
+                        <div class="tab-header-bar">
+                            <span class="tab-header-text">{{ field.label or "Step " ~ loop.index }}</span>
+                        </div>
+                        <div class="formbold-column-wrapper">
+                            <div class="formbold-column">
+                {% elif field.fieldtype == "Column Break" %}
+                            </div><div class="formbold-column">
+                {% elif field.fieldtype == "Section Break" %}
+                            <div class="formbold-section-break">
+                                <h5>{{ field.label }}</h5>
+                                {% if field.description %}<p>{{ field.description }}</p>{% endif %}
+                            </div>
+                {% else %}
+                            <div class="formbold-mb-6">
+                                <label class="formbold-form-label">
+                                    {% if field.label %}{{ field.label }}{% endif %}
+                                    {% if field.reqd %}<span style="color: red;">*</span>{% endif %}
+                                    {% if field.description %}
+                                        <span class="tooltip-container">
+                                            <span class="question-circle">?</span>
+                                            <span class="tooltip-text">{{ field.description }}</span>
+                                        </span>
+                                    {% endif %}
+                                </label>
+                                {% if field.fieldtype == "Data" %}
+                                    <input type="text" class="formbold-form-input" name="{{ field.fieldname }}"
+                                        {% if field.reqd %}required{% endif %}
+                                        {% if field.read_only %}readonly{% endif %}/>
+                                {% elif field.fieldtype == "Link" %}
+                                    <div class="link-field-container">
+                                        <input type="text" class="formbold-form-input link-field" name="{{ field.fieldname }}"
+                                            data-doctype="{{ field.options }}"
+                                            {% if field.reqd %}required{% endif %}
+                                            {% if field.read_only %}readonly{% endif %}/>
+                                        <div class="link-icons">
+                                            <i class="fa fa-times clear-icon" style="display: none;"></i>
+                                        </div>
+                                        <div class="link-dropdown" id="dropdown-{{ field.fieldname }}"></div>
+                                    </div>
+                                {% elif field.fieldtype == "Date" %}
+                                    <input type="date" class="formbold-form-input" name="{{ field.fieldname }}"
+                                        {% if field.reqd %}required{% endif %}
+                                        {% if field.read_only %}readonly{% endif %}/>
+                                {% elif field.fieldtype == "Phone" %}
+                                    <input type="tel" class="formbold-form-input" name="{{ field.fieldname }}"
+                                        {% if field.reqd %}required{% endif %}
+                                        {% if field.read_only %}readonly{% endif %}/>
+                                {% elif field.fieldtype == "Time" %}
+                                    <input type="time" class="formbold-form-input" name="{{ field.fieldname }}"
+                                        {% if field.reqd %}required{% endif %}
+                                        {% if field.read_only %}readonly{% endif %}/>
+                                {% elif field.fieldtype == "Datetime" %}
+                                    <input type="datetime-local" class="formbold-form-input" name="{{ field.fieldname }}"
+                                        {% if field.reqd %}required{% endif %}
+                                        {% if field.read_only %}readonly{% endif %}/>
+                                {% elif field.fieldtype in ["Int", "Currency"] %}
+                                    <input type="number" class="formbold-form-input" name="{{ field.fieldname }}"
+                                        {% if field.reqd %}required{% endif %}
+                                        {% if field.read_only %}readonly{% endif %}/>
+                                {% elif field.fieldtype in ["Small Text", "Text"] %}
+                                    <textarea name="{{ field.fieldname }}" class="formbold-form-input"
+                                        {% if field.reqd %}required{% endif %}
+                                        {% if field.read_only %}readonly{% endif %}></textarea>
+                                {% elif field.fieldtype == "Select" and field.options %}
+                                    <select class="formbold-form-input" name="{{ field.fieldname }}"
+                                        {% if field.reqd %}required{% endif %}
+                                        {% if field.read_only %}disabled{% endif %}>
+                                        {% for option in field.options.split("\n") %}
+                                            <option value="{{ option }}">{{ option }}</option>
+                                        {% endfor %}
+                                    </select>
+                                {% elif field.fieldtype == "Table MultiSelect" %}
+                                    <div class="multiselect-container" id="multiselect-{{ field.fieldname }}">
+                                        <div class="custom-textbox" id="input-{{ field.fieldname }}"
+                                            onclick="fetchOptions('{{ field.fieldname }}', '{{ field.options }}')">
+                                            <span class="placeholder">Select Files...</span>
+                                        </div>
+                                        <div class="multi-dropdown" id="multi-dropdown-{{ field.fieldname }}"></div>
+                                    </div>
+                                {% elif field.fieldtype == "Attach" %}
+    <div class="upload-area"
+         ondrop="handleDrop(event, '{{ field.fieldname }}-file-list')"
+         ondragover="event.preventDefault()">
+        <div class="drop-text">Drag & Drop</div>
+        <div class="or-text">OR</div>
+        <button type="button" class="browse-btn" 
+                onclick="document.getElementById('{{ field.fieldname }}-file').click()"
+                aria-label="Browse and select files">
+            Browse Files
+        </button>
+        <button type="button" class="browse-btn browse-btn-folder"
+                onclick="document.getElementById('{{ field.fieldname }}-folder').click()"
+                aria-label="Browse and select folder">
+            Browse Folder
+        </button>
+        <!-- Input for files -->
+        <input type="file"
+               id="{{ field.fieldname }}-file"
+               name="{{ field.fieldname }}"
+               hidden
+               multiple
+               onchange="processFolder(event, '{{ field.fieldname }}-file-list')">
+        <!-- Input for folders -->
+        <input type="file"
+               id="{{ field.fieldname }}-folder"
+               name="{{ field.fieldname }}"
+               hidden
+               multiple
+               webkitdirectory
+               mozdirectory
+               directory
+               onchange="processFolder(event, '{{ field.fieldname }}-file-list')">
+        <input type="hidden" id="form-id-hidden" value="{{ doc.name }}">
+        <input type="hidden" id="username-hidden" value="{{ frappe.session.user }}">
+        <div class="file-list" id="{{ field.fieldname }}-file-list"></div>
+    </div>
+{% endif %}
+                            </div>
+                        {% endif %}
+                        {% if loop.last %}
+                            </div></div></div> <!-- Close column, wrapper, and tab -->
+                        {% endif %}
+                    {% endfor %}
+
+                    {% for field in fields if field.fieldtype == "Tab Break" %}
+                        <div class="form-navigation {% if loop.first %}first-tab{% endif %}" id="nav-{{ field.fieldname | replace(' ', '_') }}">
+                            {% if not loop.first %}
+                                <button type="button" class="prev-btn" onclick="changeTab(-1)">Back</button>
+                            {% endif %}
+                            {% if loop.index0 == fields|selectattr('fieldtype', 'equalto', 'Tab Break')|list|length - 1 %}
+                                <button type="button" class="submit-btn" onclick="submitForm(true)">Submit</button>
+                                <span style="display:none;" id="debug-last-{{ loop.index }}">{{ field.fieldname }} (Last: {{ loop.index0 }})</span>
+                            {% else %}
+                                <button type="button" class="next-btn" onclick="changeTab(1)">Next</button>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+        </form>
+<div id="upload-progress-popup" class="popup-overlay">
+  <div class="popup-box">
+    <div class="popup-icon-container">
+      <div class="popup-icon-circle" id="upload-icon-circle">
+        <i class="fa fa-cloud-arrow-up" id="upload-icon"></i>
+      </div>
+      <span class="icon-percent" id="icon-percent">0%</span>
+    </div>
+    <h2 class="popup-title" id="upload-title">Uploading Files...</h2>
+    <p class="popup-message" id="upload-message">Please wait while your files are being uploaded.</p>
+    <div id="file-progress-list"></div>
+  </div>
+</div>
+
+<div id="success-popup" class="popup-overlay">
+  <div class="popup-box">
+    <div class="popup-icon">
+      <i class="fa fa-check-circle"></i>
+    </div>
+    <h2 class="popup-title">Success!</h2>
+    <p class="popup-message">Your form was submitted successfully.</p>
+    <button class="popup-btn" onclick="closePopup()">OK</button>
+  </div>
+</div>
+    </div>
+</div>
+
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+.file-progress-item {
+  display: flex;
+  align-items: center;
+  padding: 5px 0;
+  font-size: 14px;
+}
+
+.file-progress-item span.file-name {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.file-progress-item .file-progress-bar {
+  width: 100px;
+  height: 5px;
+  background: #e0e0e0;
+  border-radius: 5px;
+  margin-left: 10px;
+  margin-right: 10px;
+}
+
+.file-progress-item .file-progress-bar-fill {
+  height: 100%;
+  background: #4CAF50;
+}
+
+.file-progress-item .file-progress-percent {
+  width: 50px;
+  text-align: right;
+  font-size: 12px;
+  color: #333;
+}
+
+#file-progress-list {
+  max-height: 150px;
+  overflow-y: auto;
+  margin-top: 10px;
+}
+
+.popup-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(4px);
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+}
+ 
+.popup-box {
+  background: #ffffff;
+  padding: 30px 25px;
+  border-radius: 12px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+  text-align: center;
+  max-width: 340px;
+  width: 90%;
+  animation: popupFade 0.4s ease-in-out;
+}
+
+.popup-icon-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 15px;
+}
+
+.popup-icon-circle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  background-color: #f28c38; /* Orange while uploading */
+  border-radius: 50%;
+  margin-bottom: 5px;
+  transition: background-color 0.3s ease;
+}
+
+.popup-icon-circle.completed {
+  background-color: #4CAF50; /* Green when completed */
+}
+
+.popup-icon-circle i {
+  font-size: 24px;
+  color: white;
+}
+
+.icon-percent {
+  font-size: 12px;
+  color: #333;
+  font-weight: bold;
+  text-align: center;
+} 
+ .popup-icon {
+  font-size: 50px;
+  color: #4CAF50;
+  margin-bottom: 15px;
+} 
+ 
+.popup-title {
+  font-size: 24px;
+  margin-bottom: 10px;
+  color: #333;
+}
+ 
+.popup-message {
+  font-size: 16px;
+  color: #555;
+  margin-bottom: 25px;
+}
+ 
+.popup-btn {
+  background-color: #4CAF50;
+  color: white;
+  border: none;
+  padding: 10px 22px;
+  font-size: 15px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.3s;
+}
+ 
+.popup-btn:hover {
+  background-color: #43a047;
+}
+ 
+@keyframes popupFade {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+    .incomplete .node {
+        background-color: #f28c38 !important;
+        color: white;
+        text-align: center;
+        font-weight: bold;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        font-size: 22px;
+        border: 3px solid white;
+    }
+    .incomplete .node::before {
+        content: "\f017";
+        font-family: "Font Awesome 6 Free";
+        font-weight: 900;
+        font-size: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        width: 100%;
+    }
+    .question-circle {
+        display: inline-block;
+        width: 18px;
+        height: 18px;
+        background-color: #2c2f4a;
+        color: white;
+        border-radius: 90%;
+        text-align: center;
+        line-height: 18px;
+        font-size: 12px;
+        cursor: pointer;
+    }
+    .tooltip-container {
+        position: relative;
+        display: inline-block;
+    }
+    .tooltip-text {
+        visibility: hidden;
+        width: 220px;
+        background-color: #f5f6fa;
+        color: #2c2f4a;
+        text-align: left;
+        padding: 8px 12px;
+        border: 1px solid #e0e1e7;
+        border-radius: 6px;
+        position: absolute;
+        z-index: 1;
+        bottom: 150%;
+        left: 0%;
+        margin-left: 0px;
+        opacity: 0;
+        transition: opacity 0.3s;
+        font-family: Arial, sans-serif;
+        font-size: 13px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+    .tooltip-container:hover .tooltip-text {
+        visibility: visible;
+        opacity: 1;
+    }
+    .tooltip-text::after {
+        content: "";
+        position: absolute;
+        top: 100%;
+        left: 10px;
+        border-width: 6px;
+        border-style: solid;
+        border-color: #f5f6fa transparent transparent transparent;
+    }
+    .tab-header-bar {
+        background-color: #6a1b9a;
+        padding: 10px 15px;
+        color: white;
+        font-weight: bold;
+        border-radius: 5px 5px 0 0;
+        font-size: 14px;
+        margin-bottom: 30px;
+        margin-top: -20px;
+        margin-left: -20px;
+        margin-right: -20px;
+    }
+    .tab-header-text {
+        display: block;
+    }
+    .formbold-column-wrapper {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 20px;
+    }
+    .formbold-column {
+        flex: 1;
+        min-width: 300px;
+    }
+    .multiselect-container {
+        position: relative;
+        width: 50%;
+        max-width: 400px;
+    }
+    .custom-textbox {
+        width: 122%;
+        padding: 12px;
+        border-radius: 5px;
+        border: 1px solid #dde3ec;
+        background: #ffffff;
+        font-size: 16px;
+        color: #536387;
+        outline: none;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 5px;
+        min-height: 40px;
+        cursor: pointer;
+        transition: 0.3s;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+    .custom-textbox:hover,
+    .custom-textbox:focus-within {
+        border-color: #007bff;
+        box-shadow: 0 0 5px rgba(0, 123, 255, 0.2);
+    }
+    .custom-textbox input {
+        border: none;
+        font-size: 16px;
+        color: #536387;
+        outline: none;
+        flex-grow: 1;
+        min-width: 100px;
+        background: transparent;
+        padding: 4px;
+    }
+    .placeholder {
+        color: #999;
+    }
+    .multi-dropdown {
+        position: absolute;
+        background: white;
+        border: 1px solid #dde3ec;
+        border-radius: 5px;
+        width: 122%;
+        max-height: 200px;
+        overflow-y: auto;
+        display: none;
+        z-index: 10;
+        box-shadow: 0 5px 10px rgba(0, 0, 0, 0.1);
+        scrollbar-width: none;
+    }
+    .multi-dropdown::-webkit-scrollbar {
+        display: none;
+    }
+    .dropdown-option {
+        padding: 10px;
+        font-size: 14px;
+        cursor: pointer;
+    }
+    .dropdown-option:last-child {
+        border-bottom: none;
+    }
+    .dropdown-option:hover {
+        background: #f0f0f0;
+    }
+    .selected-item {
+        background: #e1e1e1;
+        padding: 5px 10px;
+        border-radius: 5px;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 14px;
+    }
+    .remove-btn {
+        cursor: pointer;
+        color: red;
+        font-weight: bold;
+        font-size: 12px;
+    }
+    .link-field-container {
+        position: relative;
+        width: 50%;
+        display: flex;
+        align-items: center;
+    }
+    .link-field-container input {
+        width: 100%;
+        padding: 12px;
+        border-radius: 5px;
+        border: 1px solid #dde3ec;
+        background: #ffffff;
+        font-size: 16px;
+        color: #536387;
+        outline: none;
+        resize: none;
+        transition: 0.3s;
+    }
+    .link-field-container input:focus {
+        border-color: #007bff;
+        outline: none;
+    }
+    .link-icons {
+        position: absolute;
+        right: 9px;
+        display: flex;
+        background: white;
+        border-radius: 4px;
+        z-index: 10;
+    }
+    .link-icons i {
+        font-size: 12px;
+        cursor: pointer;
+        color: #666 !important;
+        transition: color 0.2s ease-in-out;
+    }
+    .link-icons i:hover {
+        color: #333 !important;
+    }
+    .link-dropdown {
+        position: absolute;
+        width: 100%;
+        max-height: 150px;
+        overflow-y: auto;
+        background: white;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        display: none;
+        z-index: 9999;
+        top: 100%;
+        left: 0;
+        scrollbar-width: none;
+    }
+    .link-dropdown::-webkit-scrollbar {
+        display: none;
+    }
+    .dropdown-item {
+        padding: 10px 15px;
+        font-size: 14px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        background: white;
+        transition: background 0.2s ease-in-out;
+    }
+    .dropdown-item:last-child {
+        border-bottom: none;
+    }
+    .dropdown-item:hover {
+        background: #f0f0f0;
+    }
+    .dropdown-item:active {
+        background: #d9d9d9 !important;
+        color: inherit !important;
+    }
+    @media (max-width: 768px) {
+        .multiselect-container,
+        .link-field-container {
+            width: 100%;
+        }
+        .custom-textbox,
+        .multi-dropdown {
+            width: 100%;
+        }
+    }
+    .formbold-section-break {
+        margin-top: 15px;
+        margin-bottom: 10px;
+        padding: 10px 0;
+        border-bottom: 1px solid #ddd;
+    }
+    .upload-area {
+        text-align: center;
+        padding: 40px;
+        border: 2px dashed #9370DB;
+        border-radius: 10px;
+        background-color: #E6E6FA;
+        color: #4B0082;
+        margin: 10px 0;
+    }
+    .drop-text {
+        font-size: 18px;
+        font-weight: bold;
+    }
+    .or-text {
+        margin: 10px 0;
+        font-size: 14px;
+    }
+    .browse-btn {
+        background-color: #4CAF50;
+        color: white;
+        border: none;
+        padding: 8px 16px;
+        border-radius: 5px;
+        cursor: pointer;
+        font-weight: bold;
+    }
+    .browse-btn:hover {
+        background-color: #45a049;
+    }
+    .file-list {
+        margin-top: 10px;
+    }
+    .file-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: #f3f4f6;
+        padding: 8px 12px;
+        border-radius: 8px;
+        margin-bottom: 5px;
+    }
+    .progress-bar {
+        width: 70%;
+        height: 5px;
+        background: #ccc;
+        border-radius: 5px;
+        margin-top: 5px;
+        position: relative;
+    }
+    .progress-bar-fill {
+        width: 100%;
+        height: 100%;
+        background: #e9d6f7;
+        border-radius: 5px;
+    }
+    .remove-btn {
+        background: none;
+        border: none;
+        color: #4B0082;
+        cursor: pointer;
+        font-weight: bold;
+        margin-left: 5px;
+    }
+    .remove-btn:hover {
+        color: #ff5c5c;
+    }
+    .formbold-section {
+        display: none;
+    }
+    .formbold-section.active {
+        display: block;
+    }
+    .form-navigation {
+        display: flex;
+        justify-content: space-between;
+        padding: 20px;
+        margin-top: 20px;
+        position: sticky;
+        bottom: 0;
+        background: #fff;
+        z-index: 10;
+    }
+    .prev-btn, .next-btn, .submit-btn {
+        padding: 10px 20px;
+        background: #4B0082;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: bold;
+        transition: 0.3s ease-in-out;
+    }
+    .prev-btn:hover, .next-btn:hover, .submit-btn:hover {
+        background: #3a0066;
+    }
+    .first-tab {
+        justify-content: flex-end;
+    }
+    .completed .node {
+        background-color: #50d050 !important;
+        color: white;
+        text-align: center;
+        font-weight: bold;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        font-size: 22px;
+        border: 3px solid white;
+    }
+    .completed .node::before {
+        content: "\f058"; /* Font Awesome check icon */
+        font-family: "Font Awesome 6 Free";
+        font-weight: 900;
+        font-size: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        width: 100%;
+    }
+    .current .node {
+        background-color: #726aeb !important;
+        color: white;
+        text-align: center;
+        font-weight: bold;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        font-size: 22px;
+        border: 3px solid white;
+    }
+    .current .node::before {
+        content: "\f358"; /* Font Awesome arrow-down icon */
+        font-family: "Font Awesome 6 Free";
+        font-weight: 900;
+        font-size: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        width: 100%;
+    }
+    .error .node {
+        background-color: #eb5858 !important;
+        color: white;
+        text-align: center;
+        font-weight: bold;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        font-size: 22px;
+        border: 3px solid white;
+    }
+    .error .node::before {
+        content: "\f06a"; /* Font Awesome exclamation icon */
+        font-family: "Font Awesome 6 Free";
+        font-weight: 900;
+        font-size: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        width: 100%;
+    }
+    .in-progress .node {
+        background-color: gray !important;
+        color: white;
+        text-align: center;
+        font-weight: bold;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        font-size: 22px;
+        border: 3px solid white;
+    }
+    .in-progress .node::before {
+        content: "↓";
+        font-size: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        width: 100%;
+    }
+    .step {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        position: relative;
+        margin: 0 20px;
+    }
+    .stepper-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin-bottom: 20px;
+        overflow: hidden;
+    }
+    .step.current {
+        color: white;
+        font-weight: bold;
+    }
+    .node {
+        font-size: 18px;
+    }
+    .step.hidden {
+        display: none;
+    }
+    .wizard-progress {
+        & .step {
+            .node {
+                display: inline-block;
+                border: 6px solid #4B0082;
+                background-color: #fff;
+                border-radius: 80px;
+                height: 80px;
+                width: 80px;
+                position: absolute;
+                top: 45px;
+                left: 40%;
+                margin-left: -18px;
+            }
+        }
+    }
+    .wizard-progress {
+        & .step {
+            &:not(:last-child):before {
+                content: '';
+                display: block;
+                position: absolute;
+                left: 50%;
+                top: 80px;
+                background-color: #07c;
+                height: 6px;
+                width: 100%;
+                border: 1px solid #9C27B0 !important;
+            }
+        }
+    }
+    .step:last-of-type:before {
+        display: none !important;
+    }
+    .last-visible::before {
+        display: none !important;
+    }
+    .last-visible {
+        margin-right: 10px;
+    }
+    .ms-card {
+        background: #f0edf000;
+        border-radius: 10px;
+        padding: 20px;
+        width: 100%;
+        text-align: center;
+        height: 200px;
+        position: sticky;
+        top: 0;
+        z-index: 700;
+        background: white;
+    }
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+    body {
+        font-family: 'Inter', sans-serif;
+        background: #f4f7ff;
+        color: #333;
+    }
+    .formbold-sidebar {
+        width: 250px;
+        background: #007bff;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+    }
+    .formbold-sidebar button {
+        background: white;
+        color: #007bff;
+        border: none;
+        padding: 12px;
+        margin-bottom: 10px;
+        cursor: pointer;
+        text-align: left;
+        font-size: 16px;
+        font-weight: bold;
+        border-radius: 5px;
+        transition: background 0.3s ease;
+    }
+    .formbold-sidebar button:hover, .sidebar button.active {
+        background: #0056b3;
+        color: white;
+    }
+    .formbold-section {
+        display: none;
+        width: 100%;
+        padding: 20px;
+        border: 1px solid #ddd;
+        border-radius: 10px;
+        background: #fefaff;
+        margin-top: -75px;
+    }
+    .formbold-section.active {
+        display: block;
+    }
+    .formbold-main-wrapper {
+        display: flex;
+        justify-content: center;
+        min-height: 100vh;
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+    .formbold-form-wrapper {
+        min-width: 1100px;
+        width: 100%;
+        background: #fff;
+        padding: 40px;
+        border-radius: 8px;
+        box-shadow: 0px 10px 30px rgba(0, 0, 0, 0.1);
+    }
+    .formbold-form-wrapper img {
+        height: 20em;
+        display: flex;
+        justify-self: center;
+    }
+    .formbold-form-input {
+        width: 100%;
+        padding: 8px;
+        border-radius: 5px;
+        border: 1px solid #dde3ec;
+        background: #ffffff;
+        font-size: 16px;
+        color: #536387;
+        outline: none;
+        resize: none;
+        transition: 0.3s;
+        box-sizing: border-box;
+    }
+    .formbold-form-input:focus {
+        border-color: #6a64f1;
+        box-shadow: 0px 3px 8px rgba(0, 0, 0, 0.1);
+    }
+    .formbold-form-label {
+        font-size: 14px;
+        font-weight: 500;
+        color: #07074d;
+        margin-bottom: 5px;
+        display: block;
+    }
+    .formbold-form-label h5 {
+        font-size: x-large;
+        font-weight: bold;
+        color: #9C27B0;
+        text-decoration: underline;
+    }
+    .formbold-mb-6 {
+        margin-bottom: 20px;
+    }
+    .formbold-radio-flex {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    .formbold-radio-group {
+        display: flex;
+        align-items: center;
+    }
+    .formbold-radio-label {
+        font-size: 14px;
+        line-height: 24px;
+        color: #07074d;
+        position: relative;
+        padding-left: 25px;
+        cursor: pointer;
+    }
+    .formbold-input-radio {
+        position: absolute;
+        opacity: 0;
+        cursor: pointer;
+    }
+    .formbold-radio-checkmark {
+        position: absolute;
+        top: 2px;
+        left: 0;
+        height: 19px;
+        width: 19px;
+        background-color: #ffffff;
+        border: 2px solid #5f4fe9;
+        border-radius: 50%;
+    }
+    .formbold-input-radio:checked ~ .formbold-radio-checkmark {
+        background-color: #6a64f1;
+    }
+    .formbold-radio-checkmark:after {
+        content: '';
+        position: absolute;
+        display: none;
+    }
+    .formbold-input-radio:checked ~ .formbold-radio-checkmark:after {
+        display: block;
+    }
+    .formbold-radio-checkmark:after {
+        top: 50%;
+        left: 50%;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #ffffff;
+        transform: translate(-50%, -50%);
+    }
+    .formbold-btn {
+        text-align: center;
+        width: 100%;
+        font-size: 16px;
+        border-radius: 5px;
+        padding: 14px 25px;
+        border: none;
+        font-weight: 500;
+        background-color: #6a64f1;
+        color: white;
+        cursor: pointer;
+        margin-top: 20px;
+        transition: 0.3s;
+    }
+    .formbold-btn:hover {
+        background-color: #5a54e6;
+        box-shadow: 0px 3px 8px rgba(0, 0, 0, 0.1);
+    }
+    .formbold-steps {
+        padding-bottom: 18px;
+        margin-bottom: 35px;
+        border-bottom: 1px solid #DDE3EC;
+    }
+    .formbold-steps ul {
+        padding: 0;
+        margin: 0;
+        list-style: none;
+        display: flex;
+        gap: 40px;
+    }
+    .formbold-steps li {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-weight: 500;
+        font-size: 16px;
+        line-height: 24px;
+        color: #536387;
+    }
+    .formbold-steps li span {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #DDE3EC;
+        border-radius: 50%;
+        width: 36px;
+        height: 36px;
+        font-weight: 500;
+        font-size: 16px;
+        line-height: 24px;
+        color: #536387;
+    }
+    .formbold-steps li.active {
+        color: #07074D;
+    }
+    .formbold-steps li.active span {
+        background: #6A64F1;
+        color: #FFFFFF;
+    }
+    .ios-checkbox {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .ios-checkbox input {
+        display: none;
+    }
+    .checkbox-wrapper {
+        position: relative;
+        width: 19px;
+        height: 19px;
+        border-radius: 4px;
+        transition: transform 0.2s ease;
+    }
+    .checkbox-bg {
+        position: absolute;
+        inset: 0;
+        border-radius: 4px;
+        border: 2px solid #5f4fe9;
+        background: white;
+        transition: all 0.2s ease;
+    }
+    .checkbox-icon {
+        position: absolute;
+        inset: 0;
+        margin: auto;
+        width: 80%;
+        height: 80%;
+        color: white;
+        transform: scale(0);
+        transition: all 0.2s ease;
+    }
+    .check-path {
+        stroke-dasharray: 40;
+        stroke-dashoffset: 40;
+        transition: stroke-dashoffset 0.3s ease 0.1s;
+    }
+    .ios-checkbox input:checked + .checkbox-wrapper .checkbox-bg {
+        background: #5f4fe9;
+        border-color: #5f4fe9;
+    }
+    .ios-checkbox input:checked + .checkbox-wrapper .checkbox-icon {
+        transform: scale(1);
+    }
+    .ios-checkbox input:checked + .checkbox-wrapper .check-path {
+        stroke-dashoffset: 0;
+    }
+    .ios-checkbox:active .checkbox-wrapper {
+        transform: scale(0.95);
+    }
+    .ios-checkbox input:focus + .checkbox-wrapper .checkbox-bg {
+        box-shadow: 0 0 0 4px #dbeafe;
+    }
+    @media (max-width: 768px) {
+        .formbold-main-wrapper {
+            padding: 0px;
+            display: block;
+        }
+        .formbold-form-wrapper {
+            min-width: auto;
+            width: 100%;
+            padding: 20px;
+        }
+        .formbold-form-input {
+            width: 100%;
+        }
+        .formbold-navbar {
+            flex-direction: row;
+            overflow: auto;
+        }
+        .formbold-navbar .formbold-navbar-btn {
+            width: 100%;
+            text-align: left;
+        }
+        .formbold-btn {
+            width: 100%;
+        }
+        .img {
+            width: 100%;
+            height: auto;
+        }
+    }
+    .wizard-progress {
+        display: table;
+        width: 100%;
+        table-layout: fixed;
+        position: relative;
+    }
+    .wizard-progress .step {
+        display: table-cell;
+        text-align: center;
+        vertical-align: top;
+        overflow: visible;
+        position: relative;
+        font-size: 14px;
+        color: #4e005e;
+        font-weight: bold;
+    }
+    .wizard-progress .step.complete:before {
+        background-color: #07c;
+        border-color: #4B0082;
+    }
+    .wizard-progress .step.complete .node {
+        border-color: #4B0082;
+    }
+    .wizard-progress .step.in-progress:before {
+        background: linear-gradient(to right, #9C27B0 0%, #fff 100%);
+    }
+    .wizard-progress .step.in-progress .node {
+        border-color: #07c;
+    }
+    @media (max-width: 768px) {
+        .page-content-wrapper .container {
+            padding-left: 0rem;
+            padding-right: 0rem;
+        }
+        .container {
+            padding-left: 0 !important;
+            padding-right: 0 !important;
+        }
+        .completed .node::before {
+            font-size: 25px;
+        }
+        .current .node::before {
+            font-size: 25px;
+        }
+        .error .node::before {
+            font-size: 25px;
+        }
+        .incomplete .node::before {
+            font-size: 25px;
+        }
+
+        .wizard-progress .step:not(:last-child):before {
+            width: 100%;
+            top: 70px;
+            height: 3.5px;
+        }
+        .wizard-progress .step .node {
+            height: 50px;
+            width: 50px;
+            border-radius: 50px;
+            border: 3.5px solid #4B0082;
+            left: 38%;
+        }
+        .wizard-progress .step {
+            position: relative;
+        }
+        .wizard-progress .step span {
+            visibility: hidden;
+            opacity: 0;
+            transition: opacity 0.2s ease-in-out, transform 0.2s ease-in-out;
+            position: absolute;
+            background: #4B0082;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            white-space: nowrap;
+            font-size: 12px;
+            top: -5px;
+            left: 50%;
+            transform: translateX(-50%) scale(0.95);
+            pointer-events: none;
+            box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);
+        }
+        .wizard-progress .step:hover span {
+            visibility: visible;
+            opacity: 1;
+            transform: translateX(-50%) scale(1);
+        }
+        .wizard-progress .step:hover {
+            background: none !important;
+            filter: none !important;
+        }
+    }
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+<script>
+    const DOCTYPE = "{{ doctype | safe }}";
+    let pendingFiles = [];
+    const CHUNK_SIZE = 60 * 1024 * 1024; // 60MB chunks for uploads
+    const MAX_SIZE_WITHOUT_CHUNKS = 1024 * 1024 * 1024; // 1GB threshold for chunking
+
+    // Fetch SharePoint credentials (access token, site ID, drive ID)
+    async function fetchSharePointCredentials() {
+        try {
+            const response = await fetch("https://www.medstat.ai/md-file/auth/sharepoint-credentials");
+            if (!response.ok) throw new Error("Failed to fetch SharePoint credentials");
+            return await response.json();
+        } catch (error) {
+            console.error("Error fetching SharePoint credentials:", error);
+            frappe.msgprint("Failed to fetch SharePoint credentials. Please try again.");
+            throw error;
+        }
+    }
+
+    // Create folder recursively in SharePoint
+    async function createFolderRecursively(folderPath, accessToken, driveId) {
+        const parts = folderPath.split("/");
+        let currentPath = "";
+        for (const part of parts) {
+            if (!part) continue; // Skip empty parts
+            currentPath = currentPath ? `${currentPath}/${part}` : part;
+            const exists = await folderExists(currentPath, accessToken, driveId);
+            if (exists) continue;
+
+            const parentPath = currentPath.substring(0, currentPath.lastIndexOf("/")) || ".";
+            const folderName = part;
+            let folderApiUrl = `https://graph.microsoft.com/v1.0/drives/${driveId}/root`;
+            if (parentPath !== ".") folderApiUrl += `:/${encodeURIComponent(parentPath)}:`;
+            folderApiUrl += `/children`;
+
+            try {
+                const response = await fetch(folderApiUrl, {
+                    method: "POST",
+                    headers: {
+                        Authorization: `Bearer ${accessToken}`,
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ 
+                        name: folderName, 
+                        folder: {},
+                        "@microsoft.graph.conflictBehavior": "fail"
+                    })
+                });
+                if (!response.ok) {
+                    throw new Error(`Failed to create folder '${currentPath}': ${response.statusText}`);
+                }
+                console.log(`Created folder: ${currentPath}`);
+            } catch (error) {
+                console.error(`Failed to create folder '${currentPath}':`, error);
+                throw error;
+            }
+        }
+    }
+
+    // Check if folder exists in SharePoint
+    async function folderExists(folderPath, accessToken, driveId) {
+        try {
+            const folderApiUrl = `https://graph.microsoft.com/v1.0/drives/${driveId}/root:/${encodeURIComponent(folderPath)}`;
+            const response = await fetch(folderApiUrl, {
+                headers: { Authorization: `Bearer ${accessToken}` }
+            });
+            return response.ok;
+        } catch (error) {
+            console.error(`Error checking folder existence for '${folderPath}':`, error);
+            return false;
+        }
+    }
+
+    // Check if file exists in SharePoint
+    async function fileExists(fileName, folderPath, accessToken, driveId) {
+        try {
+            const folderApiUrl = `https://graph.microsoft.com/v1.0/drives/${driveId}/root:/${encodeURIComponent(folderPath)}:/children`;
+            const response = await fetch(folderApiUrl, {
+                headers: { Authorization: `Bearer ${accessToken}` }
+            });
+            if (!response.ok) return false;
+            const data = await response.json();
+            return data.value.some(item => item.name === fileName);
+        } catch (error) {
+            console.error(`Error checking file existence for '${fileName}' in '${folderPath}':`, error);
+            return false;
+        }
+    }
+
+    // Upload file to SharePoint
+    async function uploadFileToSharePoint(file, folderPath, formId, username, onProgress) {
+        const { accessToken, driveId } = await fetchSharePointCredentials();
+        const fileName = file.name;
+        const userFolderPath = `${username}/${formId}/${folderPath}`;
+        const fullPath = `${userFolderPath}/${fileName}`;
+
+        // Check if file already exists
+        if (await fileExists(fileName, userFolderPath, accessToken, driveId)) {
+            console.log(`File '${fileName}' already exists in '${userFolderPath}'. Skipping.`);
+            return `File '${fileName}' already exists. Skipping upload.`;
+        }
+
+        // Create parent folders if they don’t exist
+        await createFolderRecursively(userFolderPath, accessToken, driveId);
+
+        const fileSize = file.size;
+        if (fileSize > MAX_SIZE_WITHOUT_CHUNKS) {
+            return await uploadLargeFileInChunks(file, userFolderPath, fileName, accessToken, driveId, onProgress);
+        }
+
+        console.log(`Uploading file: ${fileName} to SharePoint at: ${userFolderPath}`);
+        const uploadUrl = `https://graph.microsoft.com/v1.0/drives/${driveId}/root:/${encodeURIComponent(fullPath)}:/content`;
+
+        try {
+            const response = await fetch(uploadUrl, {
+                method: "PUT",
+                headers: {
+                    Authorization: `Bearer ${accessToken}`,
+                    "Content-Type": "application/octet-stream"
+                },
+                body: file
+            });
+
+            if (!response.ok) {
+                throw new Error(`Upload failed with status ${response.status}`);
+            }
+
+            if (onProgress) {
+                onProgress(100);
+            }
+            return `File '${fileName}' uploaded successfully to '${userFolderPath}'.`;
+        } catch (error) {
+            console.error(`Error uploading file '${fileName}':`, error);
+            return `Error uploading file '${fileName}': ${error.message}`;
+        }
+    }
+
+    // Upload large file in chunks
+    async function uploadLargeFileInChunks(file, folderPath, fileName, accessToken, driveId, onProgress) {
+        const fileSize = file.size;
+        const sessionUrl = `https://graph.microsoft.com/v1.0/drives/${driveId}/root:/${encodeURIComponent(`${folderPath}/${fileName}`)}:/createUploadSession`;
+
+        try {
+            const response = await fetch(sessionUrl, {
+                method: "POST",
+                headers: {
+                    Authorization: `Bearer ${accessToken}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ 
+                    item: { 
+                        "@microsoft.graph.conflictBehavior": "fail",
+                        name: fileName
+                    }
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error(`Failed to create upload session: ${response.statusText}`);
+            }
+
+            const data = await response.json();
+            const uploadUrl = data.uploadUrl;
+            let position = 0;
+            let part = 0;
+            const totalChunks = Math.ceil(fileSize / CHUNK_SIZE);
+
+            while (position < fileSize) {
+                const chunkSize = Math.min(CHUNK_SIZE, fileSize - position);
+                const chunk = file.slice(position, position + chunkSize);
+                const contentRange = `bytes ${position}-${position + chunkSize - 1}/${fileSize}`;
+                console.log(`Uploading chunk ${++part} of ${totalChunks}: ${contentRange}`);
+
+                const response = await fetch(uploadUrl, {
+                    method: "PUT",
+                    headers: {
+                        Authorization: `Bearer ${accessToken}`,
+                        "Content-Range": contentRange,
+                        "Content-Length": chunkSize.toString()
+                    },
+                    body: chunk
+                });
+
+                if (![200, 201, 202].includes(response.status)) {
+                    throw new Error(`Chunk upload failed with status ${response.status}`);
+                }
+
+                if (onProgress) {
+                    const percentComplete = ((position + chunkSize) / fileSize) * 100;
+                    onProgress(Math.min(percentComplete, 100));
+                }
+
+                position += chunkSize;
+
+                // Handle 202 Accepted with retry-after
+                if (response.status === 202) {
+                    const retryAfter = response.headers.get("Retry-After");
+                    if (retryAfter) {
+                        const delay = parseInt(retryAfter, 10) * 1000;
+                        console.log(`Received 202 Accepted, waiting ${delay}ms before next chunk`);
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                    }
+                }
+            }
+
+            return `Large file '${fileName}' uploaded successfully in chunks.`;
+        } catch (error) {
+            console.error(`Chunked upload failed for ${fileName}:`, error);
+            return `Error uploading large file '${fileName}': ${error.message}`;
+        }
+    }
+
+    function toggleDescription(id) {
+        var descBox = document.getElementById(id);
+        descBox.style.display = descBox.style.display === "inline-block" ? "none" : "inline-block";
+    }
+
+    function fetchOptions(fieldname, doctype) {
+        let dropdown = document.getElementById(`multi-dropdown-${fieldname}`);
+        if (dropdown.innerHTML.trim() !== "") {
+            dropdown.style.display = 'block';
+            return;
+        }
+        frappe.call({
+            method: "medstat.www.forms.get_doctype_records",
+            args: { doctype: doctype },
+            callback: function(response) {
+                dropdown.innerHTML = "";
+                if (!response.message || response.message.length === 0) {
+                    dropdown.innerHTML = "<div class='no-data'>No options found</div>";
+                    return;
+                }
+                response.message.forEach(doc => {
+                    let optionElement = document.createElement("div");
+                    optionElement.innerText = doc.name;
+                    optionElement.classList.add("dropdown-option");
+                    optionElement.setAttribute("onclick", `selectMultiOption('${fieldname}', '${doc.name}')`);
+                    dropdown.appendChild(optionElement);
+                });
+                dropdown.style.display = 'block';
+            }
+        });
+    }
+
+    function selectMultiOption(fieldname, value) {
+        let inputContainer = document.getElementById(`input-${fieldname}`);
+        let existingItems = inputContainer.querySelectorAll('.selected-item');
+        for (let item of existingItems) {
+            if (item.innerText.includes(value)) return;
+        }
+        let selectedItem = document.createElement("div");
+        selectedItem.classList.add("selected-item");
+        selectedItem.innerHTML = `${value} <span class="remove-btn" onclick="removeMultiOption(this)">❌</span>`;
+        inputContainer.appendChild(selectedItem);
+        let placeholder = inputContainer.querySelector(".placeholder");
+        if (placeholder) placeholder.remove();
+        inputContainer.style.minHeight = `${inputContainer.scrollHeight}px`;
+        document.getElementById(`multi-dropdown-${fieldname}`).style.display = "none";
+    }
+
+    function removeMultiOption(element) {
+        let selectedItem = element.parentElement;
+        let inputContainer = selectedItem.parentElement;
+        selectedItem.remove();
+        if (inputContainer.children.length === 0) {
+            inputContainer.innerHTML = '<span class="placeholder">Select Files...</span>';
+        }
+        inputContainer.style.minHeight = "40px";
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+        document.querySelectorAll("input[data-doctype]").forEach(function (input) {
+            let fieldname = input.name;
+            let container = input.parentElement;
+            let iconContainer = document.createElement("div");
+            iconContainer.className = "link-icons";
+            let clearIcon = document.createElement("i");
+            clearIcon.className = "fa fa-times clear-icon";
+            clearIcon.style.display = "none";
+            let openIcon = document.createElement("i");
+            openIcon.className = "";
+            openIcon.style.display = "none";
+            clearIcon.onclick = function () {
+                input.value = "";
+                hideDropdown(input);
+                clearIcon.style.display = "none";
+                openIcon.style.display = "none";
+            };
+            openIcon.onclick = function () {
+                if (input.value.trim()) {
+                    let doctype = input.getAttribute("data-doctype");
+                    let docname = input.value.trim();
+                    window.open("/app/" + doctype + "/" + docname, "_blank");
+                }
+            };
+            iconContainer.appendChild(clearIcon);
+            iconContainer.appendChild(openIcon);
+            container.appendChild(iconContainer);
+            input.onfocus = function () {
+                if (input.value.trim()) {
+                    clearIcon.style.display = "inline";
+                    openIcon.style.display = "inline";
+                }
+                fetchLinkedOptions(input, clearIcon, openIcon);
+            };
+            input.oninput = function () {
+                if (input.value.trim()) {
+                    clearIcon.style.display = "inline";
+                    openIcon.style.display = "inline";
+                } else {
+                    clearIcon.style.display = "none";
+                    openIcon.style.display = "none";
+                }
+                fetchLinkedOptions(input, clearIcon, openIcon);
+            };
+        });
+    });
+
+    function fetchLinkedOptions(input, clearIcon, openIcon) {
+        let dropdown = document.getElementById("dropdown-" + input.name);
+        dropdown.innerHTML = "";
+        dropdown.style.display = "block";
+        let doctype = input.getAttribute("data-doctype");
+        frappe.call({
+            method: "frappe.client.get_list",
+            args: {
+                doctype: doctype,
+                fields: ["name"],
+                limit_page_length: 100,
+                filters: [["name", "like", `%${input.value}%`]]
+            },
+            callback: function (r) {
+                if (r.message) {
+                    r.message.forEach(function (doc) {
+                        let option = document.createElement("div");
+                        option.className = "dropdown-item";
+                        option.innerHTML = doc.name;
+                        option.onclick = function () {
+                            input.value = doc.name;
+                            dropdown.style.display = "none";
+                            clearIcon.style.display = "inline";
+                            openIcon.style.display = "inline";
+                        };
+                        dropdown.appendChild(option);
+                    });
+                }
+            }
+        });
+    }
+
+    function hideDropdown(input) {
+        let dropdown = document.getElementById("dropdown-" + input.name);
+        dropdown.style.display = "none";
+    }
+
+    document.addEventListener("mousedown", function (event) {
+        let dropdowns = document.getElementsByClassName("link-dropdown");
+        for (let i = 0; i < dropdowns.length; i++) {
+            if (!dropdowns[i].contains(event.target) && !event.target.matches("input[data-doctype]")) {
+                dropdowns[i].style.display = "none";
+            }
+        }
+        let multiDropdowns = document.getElementsByClassName("multi-dropdown");
+        for (let i = 0; i < multiDropdowns.length; i++) {
+            if (!multiDropdowns[i].contains(event.target) && !event.target.matches(".custom-textbox")) {
+                multiDropdowns[i].style.display = "none";
+            }
+        }
+    });
+
+    let currentTab = 0;
+    const sections = document.querySelectorAll('.formbold-section');
+    const navs = document.querySelectorAll('.form-navigation');
+    const steps = document.querySelectorAll('.step');
+    const maxVisibleSteps = 5;
+    let startStep = 0;
+    let isFormSaved = false;
+
+    function showTab(index) {
+        sections.forEach((section, i) => {
+            section.style.display = i === index ? 'block' : 'none';
+        });
+        navs.forEach((nav, i) => {
+            nav.style.display = i === index ? 'flex' : 'none';
+        });
+        updateStepIndicator();
+    }
+
+    function validateTab(tabIndex, checkMandatory = false) {
+        let tabHasError = false;
+        let tabHasIncomplete = false;
+        let currentSection = $(sections[tabIndex]);
+
+        if (checkMandatory) {
+            currentSection.find("input[required], textarea[required], select[required]").each(function () {
+                let input = $(this);
+                if (input.val().trim() === '') {
+                    input.css("border", "2px solid red");
+                    tabHasError = true;
+                } else {
+                    input.css("border", "1px solid #ccc");
+                }
+                input.on("input", function () {
+                    input.css("border", "1px solid #ccc");
+                });
+            });
+        }
+
+        currentSection.find("input:not([required]), textarea:not([required]), select:not([required])").each(function () {
+            let input = $(this);
+            if (input.val().trim() === '') {
+                tabHasIncomplete = true;
+            }
+        });
+
+        return { tabHasError, tabHasIncomplete };
+    }
+
+    function changeTab(step) {
+        let { tabHasError, tabHasIncomplete } = validateTab(currentTab, false);
+        steps[currentTab].classList.remove("completed", "current", "error", "incomplete");
+        steps[currentTab].querySelector(".node").innerHTML = "";
+        if (tabHasIncomplete) {
+            steps[currentTab].classList.add("incomplete");
+        } else {
+            let hasFields = $(sections[currentTab]).find("input, textarea, select").length > 0;
+            let allFilled = true;
+            $(sections[currentTab]).find("input, textarea, select").each(function () {
+                if ($(this).val().trim() === '') {
+                    allFilled = false;
+                }
+            });
+            if (allFilled && hasFields) {
+                steps[currentTab].classList.add("completed");
+            }
+        }
+
+        currentTab += step;
+        if (currentTab >= sections.length) currentTab = sections.length - 1;
+        if (currentTab < 0) currentTab = 0;
+
+        showTab(currentTab);
+        updateStepIndicator();
+    }
+
+    steps.forEach((step, index) => {
+        step.addEventListener("click", function() {
+            currentTab = index;
+            showTab(currentTab);
+        });
+    });
+
+    function updateStepIndicator(tabsWithErrors = new Set()) {
+        if (currentTab >= startStep + maxVisibleSteps) {
+            startStep++;
+        } else if (currentTab < startStep) {
+            startStep--;
+        }
+        steps.forEach((step, i) => {
+            if (i < startStep || i >= startStep + maxVisibleSteps) {
+                step.classList.add("hidden");
+            } else {
+                step.classList.remove("hidden");
+            }
+            if (i < currentTab) {
+                let { tabHasError, tabHasIncomplete } = validateTab(i, false);
+                step.classList.remove("completed", "error", "incomplete", "current");
+                step.querySelector(".node").innerHTML = "";
+                if (tabsWithErrors.has(i)) {
+                    step.classList.add("error");
+                } else if (tabHasIncomplete) {
+                    step.classList.add("incomplete");
+                } else {
+                    let hasFields = $(sections[i]).find("input, textarea, select").length > 0;
+                    let allFilled = true;
+                    $(sections[i]).find("input, textarea, select").each(function () {
+                        if ($(this).val().trim() === '') {
+                            allFilled = false;
+                        }
+                    });
+                    if (allFilled && hasFields) {
+                        step.classList.add("completed");
+                    }
+                }
+            } else if (i === currentTab) {
+                step.classList.remove("completed", "error", "incomplete");
+                step.classList.add("current");
+                step.querySelector(".node").innerHTML = "";
+            } else {
+                step.classList.remove("completed", "error", "current", "incomplete");
+                step.querySelector(".node").innerHTML = "";
+                step.querySelector(".node").style.backgroundColor = "";
+            }
+        });
+        let visibleSteps = [...steps].filter(step => !step.classList.contains("hidden"));
+        if (visibleSteps.length > 0) {
+            visibleSteps.forEach(step => step.classList.remove("last-visible"));
+            visibleSteps[visibleSteps.length - 1].classList.add("last-visible");
+        }
+    }
+    showTab(currentTab);
+    updateStepIndicator();
+
+    let recordName = localStorage.getItem("record_name");
+
+    function autoSave() {
+        let data = {};
+        if (recordName) {
+            data["name"] = recordName;
+        }
+        $("form :input").each(function () {
+            let input = $(this);
+            let name = input.attr("name");
+            let value = input.val();
+            if (name) {
+                data[name] = value;
+            }
+        });
+        frappe.call({
+            method: "medstat.www.forms.update_data",
+            args: { data: JSON.stringify(data), doctype: DOCTYPE },
+            callback: function (r) {
+                if (!r.exc) {
+                    console.log("Form auto-saved successfully");
+                    recordName = r.message.name;
+                    localStorage.setItem("record_name", recordName);
+                }
+            },
+        });
+    }
+
+    $("form :input").on("input", function() {
+        autoSave();
+    });
+
+    function validateOnSubmit() {
+        let firstInvalidTab = null;
+        let errorMessages = [];
+        $(".formbold-section").each(function (index) {
+            let tabHasError = false;
+            $(this).find("input[required], textarea[required], select[required]").each(function () {
+                let input = $(this);
+                // Completely skip file and folder inputs from mandatory check
+                if (input.attr('type') !== 'file' && input.val().trim() === '') {
+                    input.css("border", "2px solid red");
+                    tabHasError = true;
+                    let fieldLabel = input.attr("placeholder") || input.attr("name") || "Field";
+                    let sectionName = $(this).closest(".formbold-section").attr("data-tab-name") || `Tab ${index + 1}`;
+                    errorMessages.push(`Error: Value missing for ${sectionName}: ${fieldLabel}`);
+                } else {
+                    input.css("border", "1px solid #ccc");
+                }
+                input.on("input", function () {
+                    input.css("border", "1px solid #ccc");
+                });
+            });
+            if (tabHasError && firstInvalidTab === null) {
+                firstInvalidTab = index;
+            }
+        });
+        if (errorMessages.length > 0) {
+            frappe.msgprint(errorMessages.join("<br>"), "Message");
+            if (firstInvalidTab !== null) {
+                console.log(`Moving to Tab: ${firstInvalidTab + 1}`);
+                goToTab(firstInvalidTab);
+            }
+            return false;
+        }
+        return true;
+    }
+
+    function goToTab(index) {
+        $(".tab-content").removeClass("active");
+        $(".tab-content").eq(index).addClass("active");
+        $(".step").removeClass("active");
+        $(".step").eq(index).addClass("active");
+        currentTab = index;
+    }
+
+    $(document).ready(function() {
+        $(".formbold-btn").off("click").on("click", function(event) {
+            event.preventDefault();
+            if (!validateOnSubmit()) {
+                return;
+            }
+            var data = {};
+            $("form :input").each(function() {
+                var input = $(this);
+                var name = input.attr("name");
+                var value = input.val();
+                if (name) {
+                    data[name] = value;
+                }
+            });
+            submitForm(data); // Pass true for submit
+        });
+
+        // Add event listeners for file and folder inputs
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            processFolder(e, 'fileList');
+        });
+
+        document.getElementById('folderInput').addEventListener('change', function(e) {
+            processFolder(e, 'fileList');
+        });
+    });
+
+    async function processFolder(event, fileListId) {
+        const fileList = document.getElementById(fileListId);
+        const files = Array.from(event.target.files || event.dataTransfer.files);
+        const formId = document.getElementById("form-id-hidden")?.value;
+        const username = document.getElementById("username-hidden")?.value;
+        if (!formId || !username) {
+            console.error("Missing formId or username");
+            frappe.msgprint("Missing form ID or user. Please try again.");
+            return;
+        }
+        const existingFiles = new Set([...fileList.children].map(item => item.querySelector('span').innerText));
+        for (const file of files) {
+            const relativePath = file.webkitRelativePath || file.name;
+            if (existingFiles.has(relativePath)) {
+                frappe.msgprint(`Duplicate file detected: ${relativePath}. Skipping upload.`);
+                continue;
+            }
+            existingFiles.add(relativePath);
+            pendingFiles.push({
+                file,
+                relativePath,
+                formId,
+                username
+            });
+            const fileItem = document.createElement('div');
+            fileItem.className = 'file-item';
+            fileItem.innerHTML = `
+                <span>${relativePath}</span>
+                <div class="progress-bar"><div class="progress-bar-fill" style="width: 0%;"></div></div>
+                <button type="button" class="remove-btn" onclick="removeFileItem(this, '${relativePath}')">×</button>
+            `;
+            fileList.appendChild(fileItem);
+        }
+    }
+
+    function removeFileItem(button, relativePath) {
+        const fileItem = button.parentElement;
+        fileItem.remove();
+        pendingFiles = pendingFiles.filter(file => file.relativePath !== relativePath);
+    }
+
+    function handleDrop(event, fileListId) {
+        event.preventDefault();
+        const items = event.dataTransfer.items;
+        for (const item of items) {
+            const entry = item.webkitGetAsEntry();
+            if (entry.isDirectory) {
+                processDirectory(entry, fileListId);
+            } else if (entry.isFile) {
+                entry.file(file => {
+                    processFolder({ target: { files: [file] } }, fileListId);
+                });
+            }
+        }
+    }
+
+    async function processDirectory(directory, fileListId) {
+        const reader = directory.createReader();
+        const files = [];
+        const readEntries = () => new Promise((resolve) => {
+            reader.readEntries(entries => resolve(entries));
+        });
+        let entries = await readEntries();
+        for (const entry of entries) {
+            if (entry.isFile) {
+                const file = await new Promise(resolve => {
+                    entry.file(file => resolve(file));
+                });
+                files.push(file);
+            } else if (entry.isDirectory) {
+                const subFiles = await processDirectory(entry, fileListId);
+                files.push(...subFiles);
+            }
+        }
+        if (files.length > 0) {
+            processFolder({ target: { files } }, fileListId);
+        }
+        return files;
+    }
+
+    frappe.ready(function () {
+        $(".formbold-navbar-btn").click(function() {
+            $(".formbold-navbar-btn").removeClass("active");
+            $(this).addClass("active");
+            $(".formbold-section").removeClass("active").hide();
+            let target = $(this).data("target");
+            $(target).fadeIn().addClass("active");
+        });
+        $(".formbold-btn").off("click").on("click", function (event) {
+            event.preventDefault();
+            var data = {};
+            var isValid = true;
+            $("form :input").each(function () {
+                var input = $(this);
+                var name = input.attr("name");
+                var type = input.attr("type");
+                var value = input.val();
+                if (name) {
+                    if (type === "checkbox") {
+                        var c_name = input.attr("child_name");
+                        if (!data[name]) {
+                            data[name] = [];
+                        }
+                        if (input.is(":checked")) {
+                            data[name].push({ [c_name]: value });
+                        }
+                    } else if (type === "radio") {
+                        if (input.is(":checked")) {
+                            data[name] = value;
+                        }
+                    } else {
+                        data[name] = value;
+                    }
+                }
+            });
+            console.log(data);
+            frappe.call({
+                type: "POST",
+                method: "medstat.www.forms.update_data",
+                args: {
+                    data: data,
+                    doctype: DOCTYPE
+                },
+                callback: function (r) {
+                    if (!r.exc) {
+                        frappe.msgprint("{{ _('Thank you for your message') }}", "{{ _('Message Sent') }}");
+                    }
+                },
+            });
+        });
+    });
+
+    async function submitForm(isSubmit = false) {
+        if (isSubmit && !enhanceSubmitValidation()) {
+            return;
+        }
+
+        if (isSubmit && pendingFiles.length > 0) {
+            // Show progress popup
+            const progressPopup = document.getElementById("upload-progress-popup");
+            const iconCircle = document.getElementById("upload-icon-circle");
+            const iconPercent = document.getElementById("icon-percent");
+            const uploadTitle = document.getElementById("upload-title");
+            const uploadMessage = document.getElementById("upload-message");
+            const fileProgressList = document.getElementById("file-progress-list");
+            progressPopup.style.display = "flex";
+            fileProgressList.innerHTML = "";
+            iconCircle.classList.remove("completed"); // Ensure it starts as orange
+            iconPercent.innerText = "0%";
+            uploadTitle.innerText = "Uploading Files...";
+            uploadMessage.innerText = "Please wait while your files are being uploaded.";
+
+            // Create progress items for each file with percentage
+            const fileProgressBars = {};
+            const fileProgressPercents = {};
+            pendingFiles.forEach(({ relativePath }) => {
+                const safeId = relativePath.replace(/[\/\\]/g, '-');
+                const fileProgressItem = document.createElement("div");
+                fileProgressItem.className = "file-progress-item";
+                fileProgressItem.innerHTML = `
+                    <span class="file-name">${relativePath}</span>
+                    <div class="file-progress-bar">
+                        <div class="file-progress-bar-fill" id="progress-bar-${safeId}" style="width: 0%;"></div>
+                    </div>
+                    <span class="file-progress-percent" id="progress-percent-${safeId}">0%</span>
+                `;
+                fileProgressList.appendChild(fileProgressItem);
+                fileProgressBars[relativePath] = document.getElementById(`progress-bar-${safeId}`);
+                fileProgressPercents[relativePath] = document.getElementById(`progress-percent-${safeId}`);
+            });
+
+            // Upload files and update progress
+            let completedFiles = 0;
+            let totalPercent = 0;
+            for (const { file, relativePath, formId, username } of pendingFiles) {
+                try {
+                    const folderPath = relativePath.substring(0, relativePath.lastIndexOf("/")) || "";
+
+                    const result = await uploadFileToSharePoint(file, folderPath, formId, username, (percent) => {
+                        fileProgressBars[relativePath].style.width = `${percent}%`;
+                        fileProgressPercents[relativePath].innerText = `${Math.round(percent)}%`;
+                        totalPercent = ((completedFiles + (percent / 100)) / pendingFiles.length) * 100;
+                        iconPercent.innerText = `${Math.round(totalPercent)}%`;
+                        if (Math.round(totalPercent) === 100) {
+                            iconCircle.classList.add("completed");
+                        }
+                    });
+
+                    if (result.includes("successfully")) {
+                        completedFiles++;
+                        // Update total progress
+                        totalPercent = (completedFiles / pendingFiles.length) * 100;
+                        iconPercent.innerText = `${Math.round(totalPercent)}%`;
+                        // Update individual file to 100%
+                        fileProgressBars[relativePath].style.width = `100%`;
+                        fileProgressPercents[relativePath].innerText = `100%`;
+                        // Update UI in file list
+                        const fileList = document.querySelector(`.file-list`);
+                        const fileItem = [...fileList.children].find(item =>
+                            item.querySelector('span').innerText === relativePath
+                        );
+                        if (fileItem) {
+                            const progressBar = fileItem.querySelector('.progress-bar-fill');
+                            if (progressBar) {
+                                progressBar.style.width = '100%';
+                            }
+                        }
+                        console.log(`Upload success for ${relativePath}: ${result}`);
+                    } else {
+                        throw new Error(result);
+                    }
+                } catch (err) {
+                    console.error(`Upload failed for ${relativePath}:`, err);
+                    frappe.msgprint(`File upload failed for ${relativePath}: ${err.message}`);
+                    // Remove from UI
+                    const fileList = document.querySelector(`.file-list`);
+                    const fileItem = [...fileList.children].find(item =>
+                        item.querySelector('span').innerText === relativePath
+                    );
+                    fileItem?.remove();
+                    progressPopup.style.display = "none";
+                    return;
+                }
+            }
+
+            // Ensure color change and show success message when all uploads are complete
+            if (Math.round(totalPercent) === 100) {
+                console.log("All uploads complete, total progress: 100%, changing color to green and showing success message");
+                iconCircle.classList.add("completed");
+                uploadTitle.innerText = "Upload Successfully";
+                uploadMessage.innerText = "All files have been uploaded successfully.";
+                // Wait for 2 seconds to show the success message before hiding the popup
+                await new Promise(resolve => setTimeout(resolve, 2000));
+            } else {
+                console.log("Total progress not 100%, current value:", totalPercent);
+            }
+
+            // Clear pendingFiles and hide progress popup
+            pendingFiles = [];
+            progressPopup.style.display = "none";
+        }
+
+        // Proceed with form submission
+        let data = {};
+        if (recordName) {
+            data["name"] = recordName;
+        }
+        $("form :input").each(function () {
+            let input = $(this);
+            let name = input.attr("name");
+            let value = input.val();
+            if (name) {
+                data[name] = value;
+            }
+        });
+
+        frappe.call({
+            method: "medstat.www.forms.update_data",
+            args: { data: JSON.stringify(data), submit: isSubmit, doctype: DOCTYPE },
+            callback: function (r) {
+                if (!r.exc) {
+                    recordName = r.message.name;
+                    localStorage.setItem("record_name", recordName);
+                    if (isSubmit) {
+                        showSuccessPopup(); // Show success popup
+                    } else {
+                        console.log("Form saved as draft");
+                    }
+                } else {
+                    frappe.msgprint("Error submitting form", "Error");
+                }
+            }
+        });
+    } 
+
+    function showSuccessPopup() {
+        document.getElementById("success-popup").style.display = "flex";
+    }
+
+    function closePopup() {
+        document.getElementById("success-popup").style.display = "none";
+        location.reload();
+    }
+
+    function saveDraft() {
+        submitForm(false);
+    }
+
+    function submitRecord() {
+        submitForm(true);
+    }
+
+    let hasCheckedDraft = false;
+    if (!window.hasOwnProperty('draftCheckInitialized')) {
+        window.draftCheckInitialized = true;
+        frappe.ready(function () {
+            frappe.call({
+                method: "medstat.www.forms.get_user_draft",
+                args: { doctype: DOCTYPE },
+                callback: function (r) {
+                    if (r.message.exists) {
+                        let draftName = r.message.name;
+                        frappe.confirm(
+                            "You have an unsaved draft. Do you want to continue?",
+                            function () {
+                                localStorage.setItem("record_name", draftName);
+                                loadDraftData(draftName);
+                            },
+                            function () {
+                                localStorage.removeItem("record_name");
+                                deleteDraft(draftName);
+                                location.reload(true);
+                            }
+                        );
+                    }
+                },
+            });
+        });
+    }
+
+    function deleteDraft(recordName) {
+        frappe.call({
+            method: "medstat.www.forms.delete_draft",
+            args: { name: recordName, doctype: DOCTYPE },
+            callback: function (r) {
+                if (!r.exc) {
+                    console.log("Draft deleted successfully.");
+                } else {
+                    console.log("Error deleting draft.");
+                }
+            }
+        });
+    }
+
+    function loadDraftData(recordName) {
+        frappe.call({
+            method: "frappe.client.get",
+            args: {
+                doctype: DOCTYPE,
+                name: recordName,
+            },
+            callback: function (r) {
+                if (r.message) {
+                    let data = r.message;
+                    console.log("Loading draft:", data);
+                    $("form :input").each(function () {
+                        let input = $(this);
+                        let name = input.attr("name");
+                        if (name && data[name]) {
+                            input.val(data[name]);
+                        }
+                    });
+                }
+            },
+        });
+    }
+
+    function resetForm() {
+        $("form :input").val("");
+    }
+
+    function enhanceSubmitValidation() {
+        let firstInvalidTab = null;
+        let tabsWithErrors = new Set();
+        let tabsWithIncomplete = new Set();
+        let allFieldsFilled = true;
+
+        $(".formbold-section").each(function (index) {
+            let tabHasError = false;
+            let tabHasIncomplete = false;
+
+            // Check mandatory fields
+            $(this).find("input[required], textarea[required], select[required]").each(function () {
+                let input = $(this);
+                // Skip file and folder inputs completely from mandatory check
+                if (input.attr('type') !== 'file' && input.val().trim() === '') {
+                    input.css("border", "2px solid red");
+                    tabHasError = true;
+                    allFieldsFilled = false;
+                } else {
+                    input.css("border", "1px solid #ccc");
+                }
+                input.on("input", function () {
+                    input.css("border", "1px solid #ccc");
+                });
+            });
+
+            // Check non-mandatory fields, excluding file inputs
+            $(this).find("input:not([required]), textarea:not([required]), select:not([required])").each(function () {
+                let input = $(this);
+                // Skip file and folder inputs from non-mandatory check
+                if (input.attr('type') !== 'file' && input.val().trim() === '') {
+                    tabHasIncomplete = true;
+                    allFieldsFilled = false;
+                }
+            });
+
+            if (tabHasError) {
+                tabsWithErrors.add(index);
+                if (firstInvalidTab === null) {
+                    firstInvalidTab = index;
+                }
+            } else if (tabHasIncomplete) {
+                tabsWithIncomplete.add(index);
+                if (firstInvalidTab === null) {
+                    firstInvalidTab = index;
+                }
+            }
+        });
+
+        console.log("Tabs with mandatory errors:", Array.from(tabsWithErrors));
+        console.log("Tabs with incomplete non-mandatory fields:", Array.from(tabsWithIncomplete));
+
+        setTimeout(() => {
+            steps.forEach((step, i) => {
+                step.classList.remove("error", "incomplete", "completed", "current");
+                let node = step.querySelector(".node");
+                node.innerHTML = "";
+                node.style.cssText = "";
+                if (tabsWithErrors.has(i)) {
+                    step.classList.add("error");
+                    node.innerHTML = "";
+                    console.log(`Applied error to step ${i}:`, node.innerHTML, step.classList, node.style);
+                } else if (tabsWithIncomplete.has(i)) {
+                    // Skip incomplete indication for tabs containing only file inputs
+                    let hasNonFileFields = $(sections[i]).find("input:not([type='file']), textarea, select").length > 0;
+                    let hasIncompleteNonFileFields = false;
+                    $(sections[i]).find("input:not([type='file']), textarea:not([required]), select:not([required])").each(function () {
+                        if ($(this).val().trim() === '') {
+                            hasIncompleteNonFileFields = true;
+                        }
+                    });
+                    if (hasNonFileFields && hasIncompleteNonFileFields) {
+                        step.classList.add("incomplete");
+                        node.innerHTML = "";
+                        console.log(`Applied incomplete to step ${i}:`, node.innerHTML, step.classList, node.style);
+                    }
+                } else if (i < currentTab) {
+                    let hasFields = $(sections[i]).find("input, textarea, select").length > 0;
+                    let allFilled = true;
+                    $(sections[i]).find("input:not([type='file']), textarea, select").each(function () {
+                        if ($(this).val().trim() === '') {
+                            allFilled = false;
+                        }
+                    });
+                    if (allFilled && hasFields) {
+                        step.classList.add("completed");
+                        node.innerHTML = "✔";
+                    }
+                } else if (i === currentTab) {
+                    step.classList.add("current");
+                    node.innerHTML = "↓";
+                }
+            });
+            let visibleSteps = [...steps].filter(step => !step.classList.contains("hidden"));
+            if (visibleSteps.length > 0) {
+                visibleSteps.forEach(step => step.classList.remove("last-visible"));
+                visibleSteps[visibleSteps.length - 1].classList.add("last-visible");
+            }
+        }, 0);
+
+        if (tabsWithErrors.size > 0 || tabsWithIncomplete.size > 0) {
+            if (firstInvalidTab !== null) {
+                currentTab = firstInvalidTab;
+                showTab(currentTab);
+                updateStepIndicator(tabsWithErrors);
+            }
+            return false;
+        }
+
+        // Allow submission if all non-file fields are filled and at least one file is selected
+        return allFieldsFilled && pendingFiles.length > 0;
+    }
+</script>
+{% endblock %}

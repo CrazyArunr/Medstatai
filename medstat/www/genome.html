@@ -1,0 +1,443 @@
+{% extends "templates/web.html" %}
+
+{% block title %}
+    {{ _("Genome Browser") }}
+{% endblock %}
+
+{% block page_content %}
+<br><br><br>
+<div class="page-content" style="padding: 20px; font-family: 'Inter', sans-serif; background-color: #fff;">
+    <header style="background-color: #8d33c3; padding: 30px 60px; text-align: center; border-radius: 4px; margin-bottom: 15px;">
+        <h1 style="font-size: 1.8em; font-weight: 600; margin: 0; color: #fff;">Genome Browser</h1>
+    </header>
+
+    <h1 style="color: #8d33c3; font-size: 1.5em; font-weight: 600; margin-bottom: 10px;">Genome Data</h1>
+    <div class="search-container" style="display: flex; flex-direction: column; gap: 8px; position: relative; width: 100%;">
+        <div style="position: relative;">
+            <input type="text" id="genome_search" class="form-control" placeholder="Search genes..." onkeyup="filterDropdown()" style="padding: 20px; border: 1px solid #d1d1d1; border-radius: 4px; width: 100%; max-width: 550px; font-size: 0.9em; color: #1f2937; background-color: #fff;">
+            <span style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); color: #8d33c3; font-size: 12px;"></span>
+        </div>
+        <div id="dropdown_list" class="dropdown-list" role="listbox" aria-expanded="false" style="display: none; position: absolute; top: 35px; left: 0; width: 100%; max-width: 350px; max-height: 200px; overflow-y: auto; border: 1px solid #d1d1d1; border-radius: 4px; background-color: #fff; z-index: 1000;">
+        </div>
+        <div id="selected_items" class="selected-items"></div>
+        <div id="search_examples" style="color: #6b7280; font-size: 0.8em;">
+            Explore Examples: 
+            {% for example in examples %}
+                <a href="#" onclick="selectExample('{{ example }}')" style="color: #056bd7; text-decoration: none; margin: 0 4px; font-weight: 500;">{{ example }}</a>{% if not loop.last %} | {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+
+    <div id="search_results" class="table-section" style="margin-top: 15px;">
+        <h2 style="color: #8d33c3; font-size: 1.2em; font-weight: 600; margin-bottom: 8px;"></h2>
+        <div class="table-container" style="border-radius: 4px; overflow-x: auto; background-color: #fff; max-width: 100%;">
+            <div class="table-controls" style="background-color: #faf5ff; padding: 6px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid #d8b4fe;">
+                <span class="total-count" style="color: #6b7280; font-weight: 500; margin-left: auto;"></span> 
+                <div class="pagination" style="display: flex; align-items: center; gap: 6px; color: #6b7280; font-weight: 500;">
+                    <span>Rows per page</span>
+                    <select class="rows-per-page" onchange="updatePagination()" style="border: 1px solid #d8b4fe; border-radius: 3px; padding: 4px; font-weight: 500; background-color: #fff; font-size: 0.9em;">
+                        <option value="20">20</option>
+                        <option value="5">5</option>
+                        <option value="10">10</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                    <span id="page-info" style="margin: 0 6px; font-size: 0.9em;">1-5 of 0</span>
+                    <button class="prev-btn" onclick="changePage(-1)" style="background-color: #8d33c3; color: #fff; border: none; padding: 4px 6px; border-radius: 3px; font-weight: 500; cursor: pointer; font-size: 0.9em;">&lt;</button>
+                    <button class="next-btn" onclick="changePage(1)" style="background-color: #8d33c3; color: #fff; border: none; padding: 4px 6px; border-radius: 3px; font-weight: 500; cursor: pointer; font-size: 0.9em;">&gt;</button>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-bordered" style="border-collapse: collapse; width: 100%; min-width: 600px;">
+                    <thead id="search_results_thead" style="background-color: #8d33c3;"></thead>
+                    <tbody id="genome_table_body" style="background-color: #fff;"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="latest_updated" class="table-section" style="margin-top: 15px;">
+        <h2 style="color: #8d33c3; font-size: 1.2em; font-weight: 600; margin-bottom: 8px;">Recently Completed</h2>
+        <div class="table-responsive" style="overflow-x: auto;">
+            <table class="table table-bordered" style="border-collapse: collapse; width: 100%; min-width: 600px; border-radius: 4px; background-color: #fff;">
+                <thead id="latest_updated_thead" style="background-color: #8d33c3;"></thead>
+                <tbody id="latest_table_body" style="background-color: #fff;"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        let genomeData = [];
+        let selectedIds = new Set();
+        let recentSearches = [];
+        let currentPage = 1;
+        let rowsPerPage = 5;
+        let totalItems = 0;
+
+let columns = [];
+function initializeColumns() {
+    columns = [
+        { field: 'name', displayName: 'ID', width: '150px', fixed: 'left', format: (value, genome) => `<a href="/genome/${value}" style="color: #056bd7; text-decoration: none;">${value}</a>` },
+        { field: 'modified', displayName: 'Updated On', width: '150px', format: (value) => value ? frappe.datetime.str_to_user(value) : '' },
+        { field: 'taxonomy_description', displayName: 'Taxonomy Description', width: '200px', format: (value) => value || 'N/A' },
+        { field: 'sra_accession', displayName: 'SRA Accession', width: '200px', format: (value) => value || 'N/A' },
+        { field: 'action', displayName: 'Action', width: '45px', fixed: 'right', render: (genome) => `
+            <div class="action-menu" style="text-align: center;">
+                <span class="action-dots" onclick="toggleActionMenu(this)" style="color: #056bd7;">&#x22EE;</span>
+                <div class="action-dropdown">
+                    <a href="/genome/${genome.name}" class="dropdown-item">View Details</a>
+                    <a href="/files/${genome.name}.zip" class="dropdown-item" download>Download</a>
+                </div>
+            </div>` }
+    ];
+}
+
+
+function loadGenomeData() {
+    frappe.call({
+        method: "medstat.www.genome.get_genome_list",
+        callback: function(r) {
+            if (r.message) {
+                genomeData = r.message;
+                initializeColumns();
+                generateTableHeaders('search_results_thead');
+                refreshLatestUpdated();
+                updatePagination();
+            }
+        }
+    });
+}
+
+function refreshLatestUpdated() {
+    frappe.call({
+        method: "medstat.www.genome.get_latest_updated",
+        callback: function(r) {
+            if (r.message) {
+                updateTable('latest_table_body', r.message);
+            }
+        }
+    });
+}
+
+        function filterDropdown() {
+            const searchTerm = $('#genome_search').val().toUpperCase();
+            const dropdownList = $('#dropdown_list').empty().attr('aria-expanded', searchTerm.length > 0);
+            if (searchTerm.length > 0) {
+                const filteredData = genomeData.filter(genome => genome.name.toUpperCase().includes(searchTerm) && !selectedIds.has(genome.name));
+                if (filteredData.length > 0) {
+                    filteredData.forEach(function(genome) {
+                        const idx = genome.name.toUpperCase().indexOf(searchTerm);
+                        if (idx !== -1) {
+                            const highlighted = genome.name.substring(0, idx) + '<span style="background-color: #ede9fe;">' + genome.name.substring(idx, idx + searchTerm.length) + '</span>' + genome.name.substring(idx + searchTerm.length);
+                            dropdownList.append(`<div class="dropdown-item" role="option" onclick="selectItem('${genome.name}')" onkeydown="if(event.key === 'Enter') selectItem('${genome.name}')">${highlighted}</div>`);
+                        }
+                    });
+                    dropdownList.show();
+                } else {
+                    dropdownList.append('<div class="dropdown-item" role="option">No results found</div>');
+                    dropdownList.show();
+                }
+            } else {
+                dropdownList.hide();
+            }
+        }
+
+        function selectItem(selectedId) {
+            if (!selectedIds.has(selectedId)) {
+                selectedIds.add(selectedId);
+                if (!recentSearches.includes(selectedId)) {
+                    recentSearches.unshift(selectedId);
+                    if (recentSearches.length > 10) {
+                        recentSearches.pop();
+                    }
+                }
+                updateSelectedItems();
+                updatePagination();
+                $('#genome_search').val('');
+                $('#dropdown_list').hide();
+            }
+        }
+
+        function removeItem(selectedId) {
+            selectedIds.delete(selectedId);
+            const index = recentSearches.indexOf(selectedId);
+            if (index !== -1) {
+                recentSearches.splice(index, 1);
+            }
+            updateSelectedItems();
+            updatePagination();
+        }
+
+        function updateSelectedItems() {
+            const selectedItems = $('#selected_items').empty();
+            selectedIds.forEach(function(id) {
+                selectedItems.append(`<span class="selected-tag" style="background-color: #8d33c3; color: #fff; padding: 4px 8px; margin: 4px; border-radius: 10px; display: inline-block; font-weight: 500;">
+                    ${id} <span onclick="removeItem('${id}')" style="cursor: pointer; margin-left: 4px; color: #f3e8ff;">x</span>
+                </span>`);
+            });
+        }
+
+        function updateSearchResults() {
+            const results = [];
+            recentSearches.forEach(function(id) {
+                const filteredResults = genomeData.filter(genome => genome.name === id);
+                results.push(...filteredResults);
+            });
+            totalItems = results.length;
+            const paginatedResults = results.length > 0 ? results.slice((currentPage - 1) * rowsPerPage, currentPage * rowsPerPage) : [{ name: "No results found", modified: "" }];
+            updateTable('genome_table_body', paginatedResults);
+            updatePageInfo();
+            if (recentSearches.length > 0) {
+                $('#latest_updated').hide();
+            } else {
+                $('#latest_updated').show();
+                refreshLatestUpdated();
+            }
+        }
+
+        function selectExample(term) {
+            if (!selectedIds.has(term)) {
+                selectedIds.add(term);
+                if (!recentSearches.includes(term)) {
+                    recentSearches.unshift(term);
+                    if (recentSearches.length > 10) {
+                        recentSearches.pop();
+                    }
+                }
+                updateSelectedItems();
+                updatePagination();
+            }
+        }
+
+        function generateTableHeaders(theadId) {
+            let headerHtml = '<tr>';
+            columns.forEach((col, index) => {
+                const stickyStyle = col.fixed === 'left' ? 'position: sticky; left: 0; z-index: 2; background-color: #8d33c3;' : 
+                                    col.fixed === 'right' ? 'position: sticky; right: 0; z-index: 2; background-color: #8d33c3;' : '';
+                headerHtml += `<th style="color: #fff; padding: 6px; font-weight: 600; ${col.width ? `width: ${col.width}; max-width: ${col.width};` : ''} ${stickyStyle}">${col.displayName}</th>`;
+            });
+            headerHtml += '</tr>';
+            document.getElementById(theadId).innerHTML = headerHtml;
+        }
+
+        function updateTable(tableId, data) {
+            const theadId = tableId === 'genome_table_body' ? 'search_results_thead' : 'latest_updated_thead';
+            generateTableHeaders(theadId);
+
+            let html = '';
+            data.forEach(function(genome, index) {
+                const rowClass = index % 2 === 0 ? 'even-row' : 'odd-row';
+                html += `<tr class="${rowClass}">`;
+                columns.forEach((col, colIndex) => {
+                    const stickyStyle = col.fixed === 'left' ? 'position: sticky; left: 0; z-index: 1; background-color: inherit;' : 
+                                       col.fixed === 'right' ? 'position: sticky; right: 0; z-index: 1; background-color: inherit;' : '';
+                    let cellContent = '';
+                    if (col.render) {
+                        cellContent = col.render(genome);
+                    } else if (col.format) {
+                        cellContent = col.format(genome[col.field], genome);
+                    } else {
+                        cellContent = genome[col.field] || 'N/A';
+                    }
+                    html += `<td style="padding: 6px; ${col.width ? `width: ${col.width}; max-width: ${col.width}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;` : ''} ${stickyStyle}">${cellContent}</td>`;
+                });
+                html += '</tr>';
+            });
+            document.getElementById(tableId).innerHTML = html;
+        }
+
+        function toggleActionMenu(el) {
+            $(".global-action-dropdown").remove();
+            let $dropdown = $(el).next(".action-dropdown").clone();
+            let offset = $(el).offset();
+            let dropdownHeight = $dropdown.outerHeight();
+            let windowHeight = $(window).height();
+            let scrollTop = $(window).scrollTop();
+
+            if (windowHeight - (offset.top - scrollTop) < dropdownHeight + 20) {
+                $("body").append(
+                    $dropdown
+                        .addClass("global-action-dropdown")
+                        .css({
+                            position: "absolute",
+                            top: offset.top - dropdownHeight,
+                            left: offset.left - ($dropdown.outerWidth() - $(el).outerWidth()),
+                            display: "block",
+                            zIndex: 9999
+                        })
+                );
+            } else {
+                $("body").append(
+                    $dropdown
+                        .addClass("global-action-dropdown")
+                        .css({
+                            position: "absolute",
+                            top: offset.top + $(el).outerHeight(),
+                            left: offset.left - ($dropdown.outerWidth() - $(el).outerWidth()),
+                            display: "block",
+                            zIndex: 9999
+                        })
+                );
+            }
+        }
+
+        $(document).click(function(e) {
+            if (!$(e.target).closest('.action-dots, .global-action-dropdown').length) {
+                $(".global-action-dropdown").remove();
+            }
+        });
+
+        function updatePagination() {
+            rowsPerPage = parseInt($('.rows-per-page').val());
+            currentPage = 1;
+            updateSearchResults();
+        }
+
+        function changePage(direction) {
+            const totalPages = Math.ceil(totalItems / rowsPerPage);
+            currentPage += direction;
+            if (currentPage < 1) currentPage = 1;
+            if (currentPage > totalPages) currentPage = totalPages;
+            updateSearchResults();
+        }
+
+        function updatePageInfo() {
+            const start = (currentPage - 1) * rowsPerPage + 1;
+            const end = Math.min(currentPage * rowsPerPage, totalItems);
+            $('#page-info').text(`${start}-${end} of ${totalItems}`);
+        }
+
+        $(document).ready(function() {
+            loadGenomeData();
+            updatePageInfo();
+        });
+    </script>
+
+    <style>
+        .action-dots {
+            cursor: pointer;
+            font-size: 18px;
+            color: #056bd7;
+        }
+        .action-dropdown {
+            display: none;
+            background: #fff;
+            border: 1px solid #d1d1d1;
+            border-radius: 4px;
+            min-width: 120px;
+        }
+        .action-dropdown .dropdown-item {
+            display: block;
+            padding: 6px 10px;
+            color: #1f2937;
+            text-decoration: none;
+            font-size: 0.9em;
+        }
+        .action-dropdown .dropdown-item:hover {
+            background-color: #ede9fe;
+        }
+
+        .dropdown-item {
+            padding: 8px;
+            cursor: pointer;
+            color: #1f2937;
+            font-size: 0.9em;
+        }
+        .dropdown-item:hover {
+            background-color: #ede9fe;
+        }
+
+        .selected-items {
+            margin-top: 8px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+        .selected-tag:hover {
+            background-color: #60a5fa;
+        }
+
+        .download-btn:hover, .select-columns-btn:hover, .prev-btn:hover, .next-btn:hover {
+            background-color: #60a5fa;
+        }
+
+        .even-row {
+            background-color: #ffffff;
+        }
+        .odd-row {
+            background-color: #f5f5f5;
+        }
+
+        .table th, .table td {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            border: 1px solid #d1d1d1;
+            padding: 6px;
+        }
+
+        .table-container, .table-responsive {
+            overflow-x: auto;
+        }
+
+        .table {
+            min-width: 600px;
+        }
+
+
+
+        @media (max-width: 768px) {
+            .page-content {
+                padding: 10px;
+            }
+            header {
+                padding: 10px;
+            }
+            h1 {
+                font-size: 1.2em;
+            }
+            .search-container {
+                width: 100%;
+            }
+            #genome_search {
+                width: 100%;
+                padding: 8px;
+                font-size: 0.8em;
+            }
+            #dropdown_list {
+                width: 100%;
+                max-width: 100%;
+                top: 30px;
+            }
+            #search_examples {
+                font-size: 0.7em;
+            }
+            .table-controls {
+                flex-direction: column;
+                align-items: flex-start;
+                padding: 4px;
+            }
+            .pagination {
+                align-items: flex-start;
+                gap: 4px;
+            }
+            .table th, .table td {
+                font-size: 0.8em;
+                padding: 4px;
+            }
+            .table {
+                min-width: 100%;
+                font-size: 0.8em;
+            }
+            .prev-btn, .next-btn {
+                padding: 2px 4px;
+                font-size: 0.8em;
+            }
+            .table th, .table td {
+                min-width: 100px;
+            }
+        }
+    </style>
+</div>
+{% endblock %}

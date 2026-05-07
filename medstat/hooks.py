@@ -29,7 +29,7 @@ app_license = "mit"
 # app_include_js = "/assets/medstat/js/medstat.js"
 
 # include js, css files in header of web template
-# web_include_css = "/assets/medstat/css/medstat.css"
+# web_include_css = "assets/medstat/medstat/css/bootstrap.min.css"
 # web_include_js = "/assets/medstat/js/medstat.js"
 
 # include custom scss in every website theme (without file extension ".scss")
@@ -47,6 +47,13 @@ app_license = "mit"
 # doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
 # doctype_calendar_js = {"doctype" : "public/js/doctype_calendar.js"}
+
+website_route_rules = [
+    {"from_route": "/forms/<path:doctype>", "to_route": "forms"},
+    {"from_route": "/medical_list/<doctype>", "to_route": "medical_list"},
+    {"from_route": "/records/<path:doctype>", "to_route": "records"},
+    {"from_route": "/genome/<name>", "to_route": "genome_data"},
+]
 
 # Svg Icons
 # ------------------

@@ -1,0 +1,396 @@
+{% extends "templates/web.html" %}
+
+{% block title %}Sleep Study Report{% endblock %}
+
+{% block head_include %}
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy:  #0d1b2a;
+    --blue:  #1e3a5f;
+    --bg:    #f0f4f8;
+    --card:  #ffffff;
+    --text:  #1a2433;
+    --muted: #64748b;
+    --border:#e2e8f0;
+    --accent:#3a86ff;
+    --teal:  #0891b2;
+    --ok:    #10b981;
+    --warn:  #f59e0b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); font-family: 'DM Sans', sans-serif; }
+
+  body > header, .navbar-main, .navbar, .navbar-top, .navbar-container,
+  #navbar, .main-navbar, .web-header, .web-footer, .footer-main,
+  footer, .site-header, .custom-footer,
+  footer.web-footer, footer.footer-main,
+  div.footer, div.web-footer, div.footer-main,
+  section.footer, [class*="footer"] { display: none !important; }
+
+  .wrap { max-width: 960px; margin: 0 auto; padding: 32px 20px 60px; }
+  .sec { margin-bottom: 28px; }
+
+  .tbl-card { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--card); }
+  .tbl-header {
+    background: var(--navy); color: #fff;
+    text-align: center; font-size: 13px; font-weight: 500;
+    padding: 9px 16px; letter-spacing: .04em;
+  }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  thead th {
+    background: #e8edf3; color: var(--blue);
+    padding: 7px 12px; font-size: 11.5px; font-weight: 500;
+    border-bottom: 1px solid var(--border); text-align: left;
+  }
+  thead th.c { text-align: center; }
+  tbody td { padding: 6px 12px; border-bottom: 0.5px solid var(--border); color: var(--text); }
+  tbody td.c { text-align: center; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:nth-child(even) td { background: #f8fafc; }
+
+  .kv-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 16px; font-size: 12.5px;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .kv-row .lbl { color: var(--muted); }
+  .kv-row .val { font-weight: 500; color: var(--text); text-align: right; max-width: 55%; word-break: break-word; }
+
+  .split { display: grid; grid-template-columns: 1fr 1fr; }
+  .split-left { border-right: 1px solid var(--border); }
+  .split-left .kv-row { border-right: none; }
+  .right-col { display: flex; flex-direction: column; }
+  .divider { border-top: 2px solid var(--border); }
+
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .badge-ok   { background: #d1fae5; color: #065f46; }
+  .badge-warn { background: #fef3c7; color: #92400e; }
+  .badge-info { background: #dbeafe; color: #1e3a8a; }
+
+  .pi-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .pi-table td { padding: 7px 12px; border: 1px solid var(--border); vertical-align: middle; }
+  .pi-lbl { background: #f1f5f9; color: var(--muted); font-weight: 500; font-size: 12px; white-space: nowrap; width: 1%; }
+  .pi-val { color: var(--text); font-weight: 500; }
+  .pi-highlight { color: #dc2626; font-weight: 700; }
+
+  .no-record { text-align: center; padding: 60px 20px; color: var(--muted); }
+  .no-record h2 { font-size: 20px; margin-bottom: 8px; color: var(--blue); }
+
+  .ss-loading { display: flex; align-items: center; gap: 8px; padding: 6px 16px; font-size: 12.5px; color: var(--muted); font-style: italic; }
+  .ss-spinner { width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: ss-spin 0.8s linear infinite; flex-shrink: 0; }
+  @keyframes ss-spin { to { transform: rotate(360deg); } }
+  .ss-error { padding: 4px 16px; font-size: 11.5px; color: #dc2626; font-style: italic; }
+
+  .severity-badge { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+
+  @media (max-width: 640px) {
+    .split { grid-template-columns: 1fr; }
+    .split-left { border-right: none; border-bottom: 1px solid var(--border); }
+  }
+</style>
+{% endblock %}
+
+{% block page_content %}
+
+{% if not doc %}
+  <div class="no-record">
+    <h2>No record found</h2>
+    <p>Please open this page from a valid Sleep Study document.</p>
+  </div>
+{% else %}
+
+{% macro v(field) %}{{ field if field else '\u2014' }}{% endmacro %}
+
+<div class="wrap">
+
+  <!-- ① PATIENT INFORMATION -->
+  <div class="sec">
+    <div class="tbl-card">
+      <div class="tbl-header">Patient Information</div>
+      <table class="pi-table">
+        <tbody>
+          <tr>
+            <td class="pi-lbl">Name</td>
+            <td class="pi-val">{{ v(doc.patient_name) }}</td>
+            <td class="pi-lbl">Age</td>
+            <td class="pi-val">{{ v(doc.age) }}</td>
+            <td class="pi-lbl">Referred By</td>
+            <td class="pi-val">{{ v(doc.referred_by) }}</td>
+          </tr>
+          <tr>
+            <td class="pi-lbl">UHID</td>
+            <td class="pi-val">{{ v(doc.uhid) }}</td>
+            <td class="pi-lbl">Ht-cm</td>
+            <td class="pi-val">{{ v(doc.height_cm) }}</td>
+            <td class="pi-lbl">Recorded By</td>
+            <td class="pi-val">{{ v(doc.recorded_by) }}</td>
+          </tr>
+          <tr>
+            <td class="pi-lbl">PT ID</td>
+            <td class="pi-val">{{ v(doc.patient_id) }}</td>
+            <td class="pi-lbl">Wt-kg</td>
+            <td class="pi-val">{{ v(doc.weight_kg) }}</td>
+            <td class="pi-lbl">Scored By</td>
+            <td class="pi-val">{{ v(doc.scored_by) }}</td>
+          </tr>
+          <tr>
+            <td class="pi-lbl">Sex</td>
+            <td class="pi-val pi-highlight">{{ v(doc.gender) }}</td>
+            <td class="pi-lbl">BMI</td>
+            <td class="pi-val pi-highlight">{{ v(doc.bmi) }}</td>
+            <td class="pi-lbl">Mobile No</td>
+            <td class="pi-val">{{ v(doc.mobile_number) }}</td>
+          </tr>
+          <tr>
+            <td class="pi-lbl">Study Indication</td>
+            <td class="pi-val pi-highlight" style="min-width:180px;">{{ v(doc.study_identification) }}</td>
+            <td class="pi-lbl">Reg No</td>
+            <td class="pi-val pi-highlight" colspan="3">{{ v(doc.reg_no) }}</td>
+          </tr>
+          <tr>
+            <td class="pi-lbl">Daytime Sleeping</td>
+            <td class="pi-val" colspan="5">{{ v(doc.daytime_sleepiness) }}</td>
+          </tr>
+          <tr>
+            <td class="pi-lbl">Time</td>
+            <td class="pi-val" colspan="5">
+              {%- if doc.time -%}
+                {%- set t = (doc.time | string).split('.')[0].split(':') -%}
+                {{ '%02d' | format(t[0] | int) }}:{{ t[1] }}:{{ t[2] }}
+              {%- else -%}—{%- endif -%}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ② SLEEP SUMMARY -->
+  <div class="sec">
+    <div class="tbl-card">
+      <div class="tbl-header">Sleep Summary (All Night)</div>
+
+      <div id="ss-status-bar" class="ss-loading">
+        <div class="ss-spinner"></div>
+        <span id="ss-status-text">Loading sleep summary</span>
+      </div>
+
+      <div id="ss-content" style="display:none;">
+        <div class="split">
+          <div class="split-left">
+            <div class="kv-row"><span class="lbl">Light Out:</span><span class="val">{{ v(doc.light_out) }}</span></div>
+            <div class="kv-row"><span class="lbl">Light In:</span><span class="val">{{ v(doc.light_in) }}</span></div>
+            <!-- <div class="kv-row"><span class="lbl">Severity:</span><span class="val" id="ss-severity">—</span></div> -->
+            <div class="kv-row"><span class="lbl">Total Recording Time:</span><span class="val"><span id="ss-trt">—</span> min</span></div>
+            <div class="kv-row"><span class="lbl">Total Sleep Time (TST):</span><span class="val"><span id="ss-tst">—</span> min</span></div>
+            <div class="kv-row"><span class="lbl">Sleep Period Time:</span><span class="val"><span id="ss-spt">—</span> min</span></div>
+            <div class="kv-row"><span class="lbl">Sleep Efficiency:</span><span class="val"><span id="ss-eff">—</span> %</span></div>
+            <div class="kv-row"><span class="lbl">Sleep Latency (from LOut):</span><span class="val"><span id="ss-slat">—</span> min</span></div>
+            <div class="kv-row"><span class="lbl">R Latency (from Sleep Onset):</span><span class="val"><span id="ss-remlat">—</span> min</span></div>
+            <div class="kv-row"><span class="lbl">Wake After Sleep Onset (WASO):</span><span class="val"><span id="ss-waso">—</span> min</span></div>
+            <div class="kv-row"><span class="lbl">Wake During Sleep:</span><span class="val"><span id="ss-wds">—</span> min</span></div>
+            <div class="kv-row"><span class="lbl">Total Wake Time:</span><span class="val"><span id="ss-twt">—</span> min</span></div>
+            <div class="kv-row"><span class="lbl">% Wake Time:</span><span class="val" id="ss-pwt">—</span></div>
+          </div>
+
+          <div class="right-col">
+            <table>
+              <thead><tr><th>Stage</th><th class="c">Duration</th><th class="c">% TST</th></tr></thead>
+              <tbody>
+                <tr><td>N1</td><td class="c"><span id="ss-n1-min">—</span> min</td><td class="c"><span id="ss-n1-pct">—</span>%</td></tr>
+                <tr><td>N2</td><td class="c"><span id="ss-n2-min">—</span> min</td><td class="c"><span id="ss-n2-pct">—</span>%</td></tr>
+                <tr><td>N3</td><td class="c"><span id="ss-n3-min">—</span> min</td><td class="c"><span id="ss-n3-pct">—</span>%</td></tr>
+                <tr><td>R</td><td class="c"><span id="ss-rem-min">—</span> min</td><td class="c"><span id="ss-rem-pct">—</span>%</td></tr>
+              </tbody>
+            </table>
+            <div class="divider"></div>
+            <table>
+              <thead><tr><th>Latencies</th><th class="c">From Lights Out</th><th class="c">From Sleep Onset</th></tr></thead>
+              <tbody>
+                <tr><td>N1</td><td class="c"><span id="ss-n1-loff">—</span> min</td><td class="c"><span id="ss-n1-son">—</span> min</td></tr>
+                <tr><td>N2</td><td class="c"><span id="ss-n2-loff">—</span> min</td><td class="c"><span id="ss-n2-son">—</span> min</td></tr>
+                <tr><td>N3</td><td class="c"><span id="ss-n3-loff">—</span> min</td><td class="c"><span id="ss-n3-son">—</span> min</td></tr>
+                <tr><td>R</td><td class="c"><span id="ss-rem-loff">—</span></td><td class="c"><span id="ss-rem-son">—</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div><!-- /.wrap -->
+
+{% endif %}
+
+<script>
+(function () {
+  'use strict';
+
+  const params     = new URLSearchParams(window.location.search);
+  const PATIENT_ID = ('{{ (doc.patient_id if doc else "") }}' || params.get('patient_id') || '').trim();
+  const DATE_PARAM = params.get('date') || '';
+  const TIME_PARAM = params.get('time') || '';
+
+const SUMMARY_FILENAME = 'rml_report.json';
+
+  function setText(id, value) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = (value !== null && value !== undefined) ? value : '—';
+  }
+
+  function showStatus(msg, isError) {
+    const bar  = document.getElementById('ss-status-bar');
+    const text = document.getElementById('ss-status-text');
+    if (!bar) return;
+    bar.style.display = 'flex';
+    if (isError) {
+      bar.innerHTML = '<span class="ss-error">⚠ ' + msg + '</span>';
+    } else if (text) {
+      text.textContent = msg;
+    }
+  }
+
+  function hideStatus() {
+    const bar = document.getElementById('ss-status-bar');
+    if (bar) bar.style.display = 'none';
+  }
+
+  function showContent() {
+    const el = document.getElementById('ss-content');
+    if (el) el.style.display = 'block';
+  }
+
+  function severityBadge(severity) {
+    if (!severity) return '—';
+    const s = severity.toLowerCase();
+    let cls = 'badge-info';
+    if (s.includes('severe'))        cls = 'badge-warn';
+    else if (s.includes('mild'))     cls = 'badge-ok';
+    else if (s.includes('moderate')) cls = 'badge-warn';
+    return '<span class="badge ' + cls + '">' + severity + '</span>';
+  }
+
+  function populateSleepSummary(d) {
+    const sevEl = document.getElementById('ss-severity');
+    if (sevEl) sevEl.innerHTML = severityBadge(d.severity || '');
+
+    setText('ss-trt',    d.trt_min);
+    setText('ss-tst',    d.tst_min);
+    setText('ss-spt',    d.spt_min);
+    setText('ss-eff',    d.sleep_efficiency_pct);
+    setText('ss-slat',   d.sleep_latency_min);
+    setText('ss-remlat', d.rem_latency_min);
+    setText('ss-waso',   d.waso_min);
+    setText('ss-wds',    d.wake_during_sleep_min);
+    setText('ss-twt',    d.total_wake_min);
+    setText('ss-pwt',    d.pct_wake_time);
+
+    setText('ss-n1-min',  d.n1_min);   setText('ss-n1-pct',  d.n1_pct_tst);
+    setText('ss-n2-min',  d.n2_min);   setText('ss-n2-pct',  d.n2_pct_tst);
+    setText('ss-n3-min',  d.n3_min);   setText('ss-n3-pct',  d.n3_pct_tst);
+    setText('ss-rem-min', d.r_min);  setText('ss-rem-pct', d.r_pct_tst);
+
+    setText('ss-n1-loff',  d.n1_lat_loff_min);   setText('ss-n1-son',   d.n1_lat_sonset_min);
+    setText('ss-n2-loff',  d.n2_lat_loff_min);   setText('ss-n2-son',   d.n2_lat_sonset_min);
+    setText('ss-n3-loff',  d.n3_lat_loff_min);   setText('ss-n3-son',   d.n3_lat_sonset_min);
+    setText('ss-rem-loff', d.r_lat_loff_min);  setText('ss-rem-son',  d.r_lat_sonset_min);
+  }
+
+  async function fetchCredentials() {
+    const CRED_URL = 'https://www.medstat.ai/md-file/auth/sharepoint-credentials';
+    let cred = await (await fetch(CRED_URL)).json();
+    while (cred.status === 'wait' || cred.message === 'wait') {
+      showStatus('Authenticating with SharePoint — please wait…');
+      await new Promise(r => setTimeout(r, 2000));
+      cred = await (await fetch(CRED_URL)).json();
+    }
+    return cred;
+  }
+
+  async function findSummaryUrl(BASE, tok, rootFolderId) {
+    if (DATE_PARAM && TIME_PARAM) {
+      const directPath = DATE_PARAM + '/' + TIME_PARAM + '/output/' + SUMMARY_FILENAME;
+      try {
+        const r = await fetch(
+          BASE + '/items/' + rootFolderId + ':/' + directPath + ':',
+          { headers: { Authorization: 'Bearer ' + tok } }
+        );
+        if (r.ok) {
+          const item = await r.json();
+          if (item['@microsoft.graph.downloadUrl']) return item['@microsoft.graph.downloadUrl'];
+        }
+      } catch(e) { /* fall through */ }
+    }
+    return await searchFolderRecursive(BASE, tok, rootFolderId, 0);
+  }
+
+  async function searchFolderRecursive(BASE, tok, folderId, depth) {
+    if (depth > 4) return null;
+    const res = await fetch(BASE + '/items/' + folderId + '/children',
+      { headers: { Authorization: 'Bearer ' + tok } });
+    if (!res.ok) return null;
+    const items = (await res.json()).value || [];
+    const match = items.find(i => !i.folder && i.name.toLowerCase() === SUMMARY_FILENAME.toLowerCase());
+    if (match) return match['@microsoft.graph.downloadUrl'];
+    for (const item of items) {
+      if (!item.folder) continue;
+      const sub = await searchFolderRecursive(BASE, tok, item.id, depth + 1);
+      if (sub) return sub;
+    }
+    return null;
+  }
+
+  async function loadSleepSummary() {
+    if (!PATIENT_ID) {
+      showStatus('Patient ID not available.', true);
+      return;
+    }
+    try {
+      showStatus('Downloading…');
+      const cred = await fetchCredentials();
+      const tok = cred.access_token || cred.accessToken || cred.token;
+      const sId = cred.site_id      || cred.siteId;
+      const dId = cred.drive_id     || cred.driveId;
+      if (!tok || !sId || !dId) { showStatus('SharePoint credentials incomplete.', true); return; }
+
+      const BASE     = 'https://graph.microsoft.com/v1.0/sites/' + sId + '/drives/' + dId;
+      const basePath = 'ERP-001/' + PATIENT_ID;
+
+      showStatus('Locating patient folder…');
+      const rootRes = await fetch(BASE + '/root:/' + encodeURIComponent(basePath) + ':',
+        { headers: { Authorization: 'Bearer ' + tok } });
+      if (!rootRes.ok) { showStatus('Patient folder not found: ' + basePath, true); return; }
+
+      const rootFolder = await rootRes.json();
+      //showStatus('Searching for );
+
+      const downloadUrl = await findSummaryUrl(BASE, tok, rootFolder.id);
+      if (!downloadUrl) { showStatus(SUMMARY_FILENAME + ' not found in SharePoint.', true); return; }
+
+      showStatus('Downloading…');
+      const fileRes = await fetch(downloadUrl);
+      if (!fileRes.ok) { showStatus('Download failed.', true); return; }
+
+      const summaryData = await fileRes.json();
+      console.log('✓ Sleep summary loaded:', summaryData);
+
+      populateSleepSummary(summaryData);
+      hideStatus();
+      showContent();
+
+    } catch (err) {
+      console.error(err);
+      showStatus('Error: ' + err.message, true);
+    }
+  }
+
+  setTimeout(loadSleepSummary, 0);
+
+})();
+</script>
+
+{% endblock %}
